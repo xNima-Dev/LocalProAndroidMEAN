@@ -1,45 +1,35 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, User, Phone, Briefcase, ArrowRight, AlertCircle, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-const CATEGORIES = [
-  'Plumber',
-  'Electrician',
-  'Cleaner',
-  'Painter',
-  'Carpenter',
-  'AC Repair',
-  'Appliance Repair',
-  'Handyman',
-];
-
 export default function RegisterPage() {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: '',
-    phone: '',
-    role: 'customer',
-    serviceCategory: 'Plumber',
-  });
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState('customer'); // 'customer' or 'provider'
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const { register } = useAuth();
   const navigate = useNavigate();
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = async (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
     try {
-      const user = await register(formData);
+      const user = await register({
+        name,
+        email,
+        phone,
+        password,
+        role,
+      });
+
       if (user.role === 'provider') {
         navigate('/provider');
       } else {
@@ -53,202 +43,156 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0F172A] flex flex-col justify-center items-center px-4 py-12 relative overflow-hidden">
-      {/* Glows */}
-      <div className="absolute top-1/4 -right-32 w-96 h-96 bg-[#00D2FF]/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 -left-32 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="w-full max-w-md relative z-10">
+    <div className="min-h-screen bg-[#0F172A] px-6 py-6 max-w-md mx-auto">
+      <form onSubmit={handleRegister} className="flex flex-col">
         
-        {/* Brand Header */}
-        <div className="text-center mb-8">
-          <div className="inline-block relative mb-4">
-            <img
-              src="/localpro_logo.jpg"
-              alt="LocalPro Logo"
-              className="w-20 h-20 rounded-2xl object-cover ring-4 ring-[#00D2FF]/30 shadow-2xl shadow-[#00D2FF]/30 mx-auto"
+        {/* ImageView id="@+id/imgLogoRegister" (100dp x 100dp, marginTop 20dp, center) */}
+        <div className="flex justify-center mt-5">
+          <img
+            src="/localpro_logo.jpg"
+            alt="LocalPro Logo"
+            className="w-[100px] h-[100px] rounded-2xl object-cover shadow-lg"
+          />
+        </div>
+
+        {/* TextView id="@+id/tvRegisterTitle" ("Create Account", 30sp, bold, white, marginTop 24dp) */}
+        <h1 className="text-[30px] font-bold text-white text-center mt-6 leading-tight">
+          Create Account
+        </h1>
+
+        {/* TextView id="@+id/tvRegisterSubtitle" ("Sign up to start with LocalPro services", 16sp, #94A3B8, marginTop 8dp) */}
+        <p className="text-[16px] text-[#94A3B8] text-center mt-2">
+          Sign up to start with LocalPro services
+        </p>
+
+        {error && (
+          <div className="mt-4 p-3 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-400 text-xs text-center font-medium">
+            {error}
+          </div>
+        )}
+
+        {/* Full Name TextInputLayout (marginTop 32dp) */}
+        <div className="mt-8 relative">
+          <label className="block text-xs font-semibold text-[#00D2FF] mb-1.5 uppercase tracking-wider">
+            Full Name
+          </label>
+          <input
+            type="text"
+            required
+            id="etRegisterName"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Enter your full name"
+            className="w-full bg-transparent border border-slate-700 focus:border-[#00D2FF] rounded-lg px-4 py-3.5 text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-[#00D2FF] transition-all text-[15px]"
+          />
+        </div>
+
+        {/* Email Address TextInputLayout (marginTop 16dp) */}
+        <div className="mt-4 relative">
+          <label className="block text-xs font-semibold text-[#00D2FF] mb-1.5 uppercase tracking-wider">
+            Email Address
+          </label>
+          <input
+            type="email"
+            required
+            id="etRegisterEmail"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Enter your email"
+            className="w-full bg-transparent border border-slate-700 focus:border-[#00D2FF] rounded-lg px-4 py-3.5 text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-[#00D2FF] transition-all text-[15px]"
+          />
+        </div>
+
+        {/* Phone Number TextInputLayout (marginTop 16dp) */}
+        <div className="mt-4 relative">
+          <label className="block text-xs font-semibold text-[#00D2FF] mb-1.5 uppercase tracking-wider">
+            Phone Number
+          </label>
+          <input
+            type="tel"
+            required
+            id="etRegisterPhone"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="077 123 4567"
+            className="w-full bg-transparent border border-slate-700 focus:border-[#00D2FF] rounded-lg px-4 py-3.5 text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-[#00D2FF] transition-all text-[15px]"
+          />
+        </div>
+
+        {/* Password TextInputLayout (marginTop 16dp, passwordToggleEnabled) */}
+        <div className="mt-4 relative">
+          <label className="block text-xs font-semibold text-[#00D2FF] mb-1.5 uppercase tracking-wider">
+            Password
+          </label>
+          <div className="relative">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              required
+              id="etRegisterPassword"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              className="w-full bg-transparent border border-slate-700 focus:border-[#00D2FF] rounded-lg pl-4 pr-12 py-3.5 text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-[#00D2FF] transition-all text-[15px]"
             />
-          </div>
-          <h1 className="text-3xl font-extrabold text-white tracking-tight">
-            Create an <span className="text-[#00D2FF]">Account</span>
-          </h1>
-          <p className="text-slate-400 text-sm mt-1">
-            Join LocalPro as a Customer or Verified Provider
-          </p>
-        </div>
-
-        {/* Card */}
-        <div className="bg-[#1E293B]/80 backdrop-blur-xl border border-slate-800 rounded-3xl p-7 shadow-2xl">
-          
-          {/* Role Selector Tabs */}
-          <div className="flex bg-[#0F172A] p-1.5 rounded-2xl mb-6 border border-slate-800">
             <button
               type="button"
-              onClick={() => setFormData({ ...formData, role: 'customer' })}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                formData.role === 'customer'
-                  ? 'bg-[#00D2FF] text-slate-950 shadow-md shadow-[#00D2FF]/20'
-                  : 'text-slate-400 hover:text-white'
-              }`}
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#00D2FF] transition-colors p-1"
             >
+              {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* TextView "Select Your Account Type:" (14sp, #94A3B8, marginTop 20dp) */}
+        <label className="block text-[14px] text-[#94A3B8] mt-5 mb-2 font-medium">
+          Select Your Account Type:
+        </label>
+
+        {/* FrameLayout spinner_background with Spinner id="@+id/spinnerRole" (height 56dp) */}
+        <div className="h-[56dp] bg-[#1E293B] border border-slate-700 rounded-lg p-1 flex items-center">
+          <select
+            id="spinnerRole"
+            value={role}
+            onChange={(e) => setRole(e.target.value)}
+            className="w-full h-full bg-transparent text-white px-3 text-[15px] focus:outline-none font-semibold cursor-pointer"
+          >
+            <option value="customer" className="bg-[#1E293B] text-white">
               Customer
-            </button>
-            <button
-              type="button"
-              onClick={() => setFormData({ ...formData, role: 'provider' })}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                formData.role === 'provider'
-                  ? 'bg-[#00D2FF] text-slate-950 shadow-md shadow-[#00D2FF]/20'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
+            </option>
+            <option value="provider" className="bg-[#1E293B] text-white">
               Service Provider
-            </button>
-          </div>
-
-          {error && (
-            <div className="mb-5 flex items-start gap-3 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            
-            {/* Full Name */}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-                Full Name
-              </label>
-              <div className="relative">
-                <User className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  required
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  placeholder="e.g. Nimsara Kavindhu"
-                  className="w-full bg-[#0F172A] border border-slate-700/80 rounded-xl pl-11 pr-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#00D2FF] focus:ring-1 focus:ring-[#00D2FF] transition-all"
-                />
-              </div>
-            </div>
-
-            {/* Email Address */}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-                Email Address
-              </label>
-              <div className="relative">
-                <Mail className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="email"
-                  required
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  placeholder="name@example.com"
-                  className="w-full bg-[#0F172A] border border-slate-700/80 rounded-xl pl-11 pr-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#00D2FF] focus:ring-1 focus:ring-[#00D2FF] transition-all"
-                />
-              </div>
-            </div>
-
-            {/* Phone Number */}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-                Phone Number
-              </label>
-              <div className="relative">
-                <Phone className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="tel"
-                  required
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  placeholder="+94 77 123 4567"
-                  className="w-full bg-[#0F172A] border border-slate-700/80 rounded-xl pl-11 pr-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#00D2FF] focus:ring-1 focus:ring-[#00D2FF] transition-all"
-                />
-              </div>
-            </div>
-
-            {/* Service Category (For Providers) */}
-            {formData.role === 'provider' && (
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Primary Service Category
-                </label>
-                <div className="relative">
-                  <Briefcase className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                  <select
-                    name="serviceCategory"
-                    value={formData.serviceCategory}
-                    onChange={handleChange}
-                    className="w-full bg-[#0F172A] border border-slate-700/80 rounded-xl pl-11 pr-4 py-3 text-sm text-white focus:outline-none focus:border-[#00D2FF] focus:ring-1 focus:ring-[#00D2FF] transition-all appearance-none cursor-pointer"
-                  >
-                    {CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            )}
-
-            {/* Password */}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="password"
-                  required
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  placeholder="••••••••"
-                  className="w-full bg-[#0F172A] border border-slate-700/80 rounded-xl pl-11 pr-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#00D2FF] focus:ring-1 focus:ring-[#00D2FF] transition-all"
-                />
-              </div>
-            </div>
-
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full mt-2 py-3.5 px-4 bg-[#00D2FF] hover:bg-[#00B4D8] text-slate-950 font-bold rounded-xl shadow-lg shadow-[#00D2FF]/25 flex items-center justify-center gap-2 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Registering Account...</span>
-                </>
-              ) : (
-                <>
-                  <span>Create Account</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </button>
-          </form>
-
-          {/* Switch to Login */}
-          <div className="mt-6 text-center text-xs text-slate-400">
-            Already have an account?{' '}
-            <Link
-              to="/login"
-              className="text-[#00D2FF] hover:underline font-semibold"
-            >
-              Sign in
-            </Link>
-          </div>
-
+            </option>
+          </select>
         </div>
 
-      </div>
+        {/* MaterialButton id="@+id/btnRegister" (marginTop 32dp, height 56dp, cornerRadius 12dp, bg #00D2FF, text #0F172A, bold, 16sp) */}
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full h-[56px] mt-8 bg-[#00D2FF] hover:bg-[#00bfe8] text-[#0F172A] font-bold text-[16px] rounded-[12px] shadow-lg shadow-[#00D2FF]/20 flex items-center justify-center transition-all disabled:opacity-50"
+        >
+          {loading ? (
+            <div className="flex items-center gap-2">
+              <Loader2 className="w-5 h-5 animate-spin" />
+              <span>CREATING ACCOUNT...</span>
+            </div>
+          ) : (
+            'REGISTER'
+          )}
+        </button>
+
+        {/* TextView id="@+id/tvLoginLink" (marginTop 24dp, marginBottom 32dp, text "Already have an account? Login", #00D2FF, 14sp) */}
+        <div className="mt-6 mb-8 text-center">
+          <Link
+            to="/login"
+            className="text-[14px] text-[#00D2FF] hover:underline font-semibold"
+          >
+            Already have an account? Login
+          </Link>
+        </div>
+
+      </form>
     </div>
   );
 }

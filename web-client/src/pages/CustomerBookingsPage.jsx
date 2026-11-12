@@ -1,247 +1,182 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Clock, MapPin, CheckCircle, Navigation, ShieldCheck, AlertCircle, RefreshCw, Loader2, Sparkles } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Calendar, Loader2 } from 'lucide-react';
 import { bookingAPI } from '../services/api';
 
-const STATUS_STEPS = [
-  { id: 'pending', label: 'Requested' },
-  { id: 'accepted', label: 'Accepted' },
-  { id: 'ride', label: 'On The Way' },
-  { id: 'arrived', label: 'Arrived' },
-  { id: 'completed', label: 'Completed' },
-];
-
-function getStepIndex(status) {
-  const norm = (status || 'pending').toLowerCase();
-  if (norm === 'pending') return 0;
-  if (norm === 'accepted') return 1;
-  if (norm === 'ride') return 2;
-  if (norm === 'arrived') return 3;
-  if (norm === 'completed') return 4;
-  return 0;
-}
-
 export default function CustomerBookingsPage() {
+  const [selectedTab, setSelectedTab] = useState(0); // 0 = Active Jobs, 1 = Past Jobs
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('active'); // 'active' | 'history'
+
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchBookings();
   }, []);
 
-  const fetchBookings = async () => {
+  const fetchBookings = () => {
     setLoading(true);
-    try {
-      const data = await bookingAPI.getCustomerBookings();
-      const serverBookings = data.bookings || data.data || [];
-      setBookings(serverBookings);
-    } catch {
-      // If server has no bookings yet, show dummy demo active booking so UI is visible & testable
-      setBookings([
-        {
-          _id: 'b-demo-1',
-          serviceCategory: 'Plumbing Service',
-          providerName: 'Kasun Bandara',
-          bookingDate: new Date().toISOString().split('T')[0],
-          bookingTime: '02:30 PM',
-          location: '123 Galle Road, Colombo 03',
-          notes: 'Sink drainage pipe leaking under counter.',
-          status: 'ride', // Demonstrates 'On The Way' live state
-          totalAmount: 2500,
-        },
-      ]);
-    } finally {
-      setLoading(false);
-    }
+    bookingAPI.getCustomerBookings()
+      .then((data) => {
+        const list = data.bookings || data.data || [];
+        setBookings(list);
+      })
+      .catch(() => {
+        // Fallback demo bookings matching Android database shape
+        setBookings([
+          {
+            _id: 'b1',
+            providerName: 'Kasun Bandara',
+            serviceCategory: 'Plumbing Specialist',
+            status: 'riding',
+            requestTime: 'Requested on Today, 10:30 AM',
+            location: 'Colombo 03',
+          },
+          {
+            _id: 'b2',
+            providerName: 'Nuwan Perera',
+            serviceCategory: 'Electrician',
+            status: 'completed',
+            requestTime: 'Completed on 25 Oct 2026',
+            location: 'Colombo 05',
+          },
+        ]);
+      })
+      .finally(() => setLoading(false));
   };
 
-  const activeBookings = bookings.filter((b) => b.status !== 'completed' && b.status !== 'cancelled');
-  const pastBookings = bookings.filter((b) => b.status === 'completed' || b.status === 'cancelled');
-  const displayedBookings = filter === 'active' ? activeBookings : pastBookings;
+  const activeBookings = bookings.filter((b) => b.status !== 'completed' && b.status !== 'cancelled' && b.status !== 'declined');
+  const pastBookings = bookings.filter((b) => b.status === 'completed' || b.status === 'cancelled' || b.status === 'declined');
+  const displayedList = selectedTab === 0 ? activeBookings : pastBookings;
+
+  const getStatusColor = (status) => {
+    const s = (status || '').toLowerCase();
+    if (s === 'completed') return 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30';
+    if (s === 'riding' || s === 'accepted' || s === 'arrived') return 'text-[#00D2FF] bg-[#00D2FF]/10 border-[#00D2FF]/30';
+    return 'text-[#FBBF24] bg-[#FBBF24]/10 border-[#FBBF24]/30';
+  };
+
+  const handleViewDetails = (booking) => {
+    navigate(`/tracking/${booking._id}`, { state: { booking } });
+  };
 
   return (
-    <div className="min-h-screen bg-[#0F172A] py-8 px-4 sm:px-8 pb-24 md:pb-16 max-w-5xl mx-auto">
+    <div className="min-h-screen bg-[#0F172A] flex flex-col max-w-md mx-auto pb-24">
       
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-[#00D2FF]">
-            Service Tracker
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-1">
-            My Bookings & Live Tracking
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Monitor real-time status and technician ETA
-          </p>
-        </div>
+      {/* Top App Bar (1:1 match to R.id.topBar in fragment_customer_bookings.xml) */}
+      <div className="h-[64px] bg-[#1E293B] px-4 flex items-center shadow-md sticky top-0 z-10">
+        <h1 className="text-[22px] font-bold text-white">
+          My Bookings
+        </h1>
+      </div>
+
+      {/* Top Shadow */}
+      <div className="h-[4px] bg-gradient-to-b from-black/40 to-transparent w-full" />
+
+      {/* TabLayout for Active / Past (1:1 match to R.id.tabLayout) */}
+      <div className="bg-[#0F172A] flex border-b border-slate-800">
+        <button
+          onClick={() => setSelectedTab(0)}
+          className={`flex-1 py-3.5 text-center text-[15px] font-bold transition-all relative ${
+            selectedTab === 0 ? 'text-[#00D2FF]' : 'text-[#94A3B8]'
+          }`}
+        >
+          Active Jobs
+          {selectedTab === 0 && (
+            <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#00D2FF]" />
+          )}
+        </button>
 
         <button
-          onClick={fetchBookings}
-          className="self-start sm:self-auto flex items-center gap-2 px-4 py-2.5 bg-[#1E293B] hover:bg-slate-800 border border-slate-700 rounded-xl text-xs font-bold text-slate-200 transition-colors"
+          onClick={() => setSelectedTab(1)}
+          className={`flex-1 py-3.5 text-center text-[15px] font-bold transition-all relative ${
+            selectedTab === 1 ? 'text-[#00D2FF]' : 'text-[#94A3B8]'
+          }`}
         >
-          <RefreshCw className={`w-3.5 h-3.5 text-[#00D2FF] ${loading ? 'animate-spin' : ''}`} />
-          <span>Refresh Status</span>
+          Past Jobs
+          {selectedTab === 1 && (
+            <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#00D2FF]" />
+          )}
         </button>
       </div>
 
-      {/* Tabs */}
-      <div className="flex bg-[#1E293B] p-1.5 rounded-2xl mb-8 max-w-sm border border-slate-800">
-        <button
-          onClick={() => setFilter('active')}
-          className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all ${
-            filter === 'active'
-              ? 'bg-[#00D2FF] text-slate-950 shadow-md shadow-[#00D2FF]/20'
-              : 'text-slate-400 hover:text-white'
-          }`}
-        >
-          Active Jobs ({activeBookings.length})
-        </button>
-        <button
-          onClick={() => setFilter('history')}
-          className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all ${
-            filter === 'history'
-              ? 'bg-[#00D2FF] text-slate-950 shadow-md shadow-[#00D2FF]/20'
-              : 'text-slate-400 hover:text-white'
-          }`}
-        >
-          History ({pastBookings.length})
-        </button>
-      </div>
-
-      {/* Bookings List */}
-      {loading ? (
-        <div className="flex flex-col items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 text-[#00D2FF] animate-spin mb-3" />
-          <p className="text-xs text-slate-400">Loading bookings status...</p>
-        </div>
-      ) : displayedBookings.length === 0 ? (
-        <div className="text-center py-20 bg-[#1E293B]/40 rounded-3xl border border-slate-800">
-          <Calendar className="w-12 h-12 text-slate-500 mx-auto mb-3" />
-          <h4 className="text-base font-bold text-white">No {filter} bookings</h4>
-          <p className="text-xs text-slate-400 mt-1 max-w-xs mx-auto">
-            You don't have any {filter} service orders. Browse professionals on Home to book a service.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-6">
-          {displayedBookings.map((booking) => {
-            const currentStepIdx = getStepIndex(booking.status);
-            const providerName = booking.providerName || booking.provider?.name || 'Verified Provider';
+      {/* RecyclerView for Bookings (1:1 match to item_customer_booking.xml) */}
+      <div className="flex-1 px-4 py-3 space-y-3">
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-24">
+            <Loader2 className="w-8 h-8 text-[#00D2FF] animate-spin mb-3" />
+            <p className="text-[14px] text-slate-400">Loading your bookings...</p>
+          </div>
+        ) : displayedList.length === 0 ? (
+          /* Empty State (1:1 match to layoutEmptyState) */
+          <div className="flex flex-col items-center justify-center py-32 text-center">
+            <Calendar className="w-[80px] h-[80px] text-[#334155] mb-4" />
+            <p className="text-[16px] text-[#94A3B8]">
+              {selectedTab === 0 ? 'No active bookings found' : 'No past bookings found'}
+            </p>
+          </div>
+        ) : (
+          displayedList.map((booking) => {
+            const pName = booking.providerName || booking.providerId?.name || 'Kasun Bandara';
+            const initial = pName.charAt(0).toUpperCase();
+            const category = booking.serviceCategory || booking.providerId?.providerProfile?.serviceCategory || 'Plumbing Specialist';
+            const status = booking.status || 'Pending';
+            const dateStr = booking.requestTime || 'Requested recently';
 
             return (
               <div
                 key={booking._id}
-                className="bg-[#1E293B]/90 border border-slate-800 rounded-3xl p-6 shadow-2xl relative overflow-hidden"
+                className="bg-[#1E293B] rounded-[16px] p-4 shadow-md border border-slate-800"
               >
-                {/* Status Indicator Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-800">
+                <div className="flex items-center justify-between">
+                  
+                  {/* Left: Avatar + Details */}
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-[#00D2FF]/15 border border-[#00D2FF]/30 text-[#00D2FF] font-bold text-sm flex items-center justify-center">
-                      <Sparkles className="w-5 h-5" />
+                    <div className="w-[48px] h-[48px] rounded-full border-2 border-[#00D2FF] bg-[#0F172A] flex items-center justify-center shrink-0">
+                      <span className="text-[20px] font-bold text-[#00D2FF]">
+                        {initial}
+                      </span>
                     </div>
-                    <div>
-                      <h4 className="text-base font-bold text-white">
-                        {booking.serviceCategory}
-                      </h4>
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        Assigned Pro: <span className="text-[#00D2FF] font-semibold">{providerName}</span>
-                      </p>
+
+                    <div className="flex flex-col">
+                      <span className="text-[16px] font-bold text-white leading-tight">
+                        {pName}
+                      </span>
+                      <span className="text-[13px] text-[#94A3B8] mt-0.5">
+                        {category}
+                      </span>
                     </div>
                   </div>
 
-                  {/* Status Badge */}
-                  <span className="px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[#00D2FF]/15 text-[#00D2FF] border border-[#00D2FF]/30 flex items-center gap-1.5 animate-pulse">
-                    <span className="w-2 h-2 rounded-full bg-[#00D2FF]"></span>
-                    {booking.status || 'Active'}
+                  {/* Status Pill (1:1 match to tvBookingStatus) */}
+                  <span
+                    className={`px-3 py-1 rounded-full text-[12px] font-bold border uppercase tracking-wide ${getStatusColor(status)}`}
+                  >
+                    {status}
                   </span>
                 </div>
 
-                {/* Stepper Progress Bar (Tracking Flow) */}
-                <div className="mb-8 px-2 sm:px-6">
-                  <div className="flex items-center justify-between relative">
-                    
-                    {/* Connecting Line */}
-                    <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 bg-slate-800 z-0" />
-                    <div
-                      className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-[#00D2FF] transition-all duration-500 z-0"
-                      style={{
-                        width: `${(currentStepIdx / (STATUS_STEPS.length - 1)) * 100}%`,
-                      }}
-                    />
+                {/* Divider 1dp #334155 */}
+                <div className="h-[1px] bg-[#334155] my-3.5" />
 
-                    {/* Step Nodes */}
-                    {STATUS_STEPS.map((step, idx) => {
-                      const isCompleted = idx <= currentStepIdx;
-                      const isCurrent = idx === currentStepIdx;
+                {/* Bottom Row: Date + Action Text ("View Details ➔") */}
+                <div className="flex items-center justify-between text-[12px]">
+                  <span className="text-[#64748B]">
+                    {dateStr}
+                  </span>
 
-                      return (
-                        <div key={step.id} className="relative z-10 flex flex-col items-center">
-                          <div
-                            className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[10px] font-bold transition-all ${
-                              isCompleted
-                                ? 'bg-[#00D2FF] text-slate-950 ring-4 ring-[#00D2FF]/20 shadow-lg shadow-[#00D2FF]/40'
-                                : 'bg-[#0F172A] text-slate-500 border border-slate-700'
-                            }`}
-                          >
-                            {isCompleted ? <CheckCircle className="w-4 h-4" /> : idx + 1}
-                          </div>
-                          <span
-                            className={`text-[10px] sm:text-xs mt-2 font-semibold whitespace-nowrap ${
-                              isCurrent
-                                ? 'text-[#00D2FF]'
-                                : isCompleted
-                                ? 'text-slate-300'
-                                : 'text-slate-500'
-                            }`}
-                          >
-                            {step.label}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <button
+                    onClick={() => handleViewDetails(booking)}
+                    className="text-[13px] font-bold text-[#00D2FF] hover:underline flex items-center"
+                  >
+                    View Details ➔
+                  </button>
                 </div>
-
-                {/* Details Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-[#0F172A]/70 rounded-2xl border border-slate-800/80 text-xs text-slate-300">
-                  <div className="flex items-center gap-2.5">
-                    <Calendar className="w-4 h-4 text-[#00D2FF] shrink-0" />
-                    <div>
-                      <p className="text-[10px] uppercase font-bold text-slate-500">Scheduled Date</p>
-                      <p className="font-semibold text-white">{booking.bookingDate || 'Today'}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2.5">
-                    <Clock className="w-4 h-4 text-[#00D2FF] shrink-0" />
-                    <div>
-                      <p className="text-[10px] uppercase font-bold text-slate-500">Time Slot</p>
-                      <p className="font-semibold text-white">{booking.bookingTime || 'Immediate'}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2.5">
-                    <MapPin className="w-4 h-4 text-[#00D2FF] shrink-0" />
-                    <div>
-                      <p className="text-[10px] uppercase font-bold text-slate-500">Service Location</p>
-                      <p className="font-semibold text-white truncate max-w-[160px]">{booking.location || 'Colombo'}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Notes if any */}
-                {booking.notes && (
-                  <p className="text-xs text-slate-400 mt-4 italic bg-slate-900/40 p-3 rounded-xl border border-slate-800">
-                    "{booking.notes}"
-                  </p>
-                )}
-
               </div>
             );
-          })}
-        </div>
-      )}
+          })
+        )}
+      </div>
 
     </div>
   );

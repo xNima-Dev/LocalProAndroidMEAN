@@ -3,29 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/jpeg" href="/localpro_logo.jpg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LocalPro - Smart Service Marketplace</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>LocalPro - Service Marketplace</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Tailwind CSS CDN with configuration -->
+    <!-- Leaflet CSS & JS for Interactive Dark Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
         theme: {
           extend: {
             colors: {
-              lp: {
-                dark: '#0F172A',
-                card: '#1E293B',
-                cardHover: '#334155',
-                border: '#334155',
-                cyan: '#00D2FF',
-                cyanHover: '#00B4D8',
-                cyanSubtle: 'rgba(0, 210, 255, 0.12)',
-                accent: '#38BDF8',
-              }
+              lp_bg: '#0F172A',
+              lp_card: '#1E293B',
+              lp_cyan: '#00D2FF',
+              lp_text_muted: '#94A3B8',
+              lp_border: '#334155',
             },
             fontFamily: {
               sans: ['"Plus Jakarta Sans"', 'sans-serif'],
@@ -34,8 +32,17 @@
         }
       }
     </script>
+    <style>
+      /* Dark Theme Tiles for Leaflet */
+      .dark-tiles {
+        filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7);
+      }
+      .leaflet-container {
+        background: #0F172A;
+      }
+    </style>
   </head>
-  <body class="bg-[#0F172A] text-slate-100 font-sans antialiased selection:bg-[#00D2FF] selection:text-slate-900">
+  <body class="bg-[#0F172A] text-white font-sans antialiased selection:bg-[#00D2FF] selection:text-slate-900 select-none">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
