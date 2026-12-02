@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.localpro.localproandroid.R;
+import com.localpro.localproandroid.utils.EmailValidator;
 import com.localpro.localproandroid.viewmodels.RegisterViewModel;
 
 public class RegisterActivity extends AppCompatActivity {
@@ -40,6 +41,8 @@ public class RegisterActivity extends AppCompatActivity {
         tvLoginLink = findViewById(R.id.tvLoginLink);
         etRegisterPhone = findViewById(R.id.etRegisterPhone);
 
+        EmailValidator.attach(etRegisterEmail);
+
         registerViewModel = new ViewModelProvider(this).get(RegisterViewModel.class);
 
         String[] roles = {"customer", "provider"};
@@ -57,8 +60,12 @@ public class RegisterActivity extends AppCompatActivity {
             String selectedRole = spinnerRole.getSelectedItem().toString();
             String phoneNumber = etRegisterPhone.getText().toString().trim();
 
-            if (name.isEmpty() || email.isEmpty() || password.isEmpty() || phoneNumber.isEmpty()) {
+            boolean isEmailValid = EmailValidator.validate(etRegisterEmail);
+
+            if (name.isEmpty() || password.isEmpty() || phoneNumber.isEmpty()) {
                 Toast.makeText(this, "Please fill all fields", Toast.LENGTH_SHORT).show();
+            } else if (!isEmailValid) {
+                Toast.makeText(this, EmailValidator.getError(email), Toast.LENGTH_SHORT).show();
             } else if (password.length() < 6) {
                 Toast.makeText(this, "Password must be at least 6 characters", Toast.LENGTH_SHORT).show();
             } else {

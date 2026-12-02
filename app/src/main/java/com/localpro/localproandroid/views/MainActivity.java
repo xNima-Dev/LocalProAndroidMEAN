@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.localpro.localproandroid.R;
+import com.localpro.localproandroid.utils.EmailValidator;
 import com.localpro.localproandroid.viewmodels.LoginViewModel;
 
 public class MainActivity extends AppCompatActivity {
@@ -55,16 +56,17 @@ public class MainActivity extends AppCompatActivity {
         etPassword = findViewById(R.id.etPassword);
         btnLogin = findViewById(R.id.btnLogin);
 
+        EmailValidator.attach(etEmail);
+
         loginViewModel = new ViewModelProvider(this).get(LoginViewModel.class);
 
         setupObservers();
 
         btnLogin.setOnClickListener(v -> {
-            String email = etEmail.getText().toString().trim();
-            String password = etPassword.getText().toString().trim();
+            String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
+            String password = etPassword.getText() != null ? etPassword.getText().toString().trim() : "";
 
-            if (TextUtils.isEmpty(email)) {
-                etEmail.setError("Email is required");
+            if (!EmailValidator.validate(etEmail)) {
                 return;
             }
 
