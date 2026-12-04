@@ -3,6 +3,7 @@ package com.localpro.localproandroid.views;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -12,15 +13,22 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.google.android.material.textfield.TextInputLayout;
 import com.localpro.localproandroid.R;
 import com.localpro.localproandroid.utils.EmailValidator;
+import com.localpro.localproandroid.utils.PasswordValidator;
 import com.localpro.localproandroid.viewmodels.RegisterViewModel;
 
 public class RegisterActivity extends AppCompatActivity {
 
+    private static final int COLOR_RULE_UNMET = Color.parseColor("#94A3B8");
+
     private EditText etRegisterName, etRegisterEmail, etRegisterPassword, etRegisterPhone;
+    private TextInputLayout layoutRegisterPassword;
+    private TextView tvRuleMinLength, tvRuleUppercase, tvRuleLowercase, tvRuleNumber, tvRuleSpecialChar;
     private Spinner spinnerRole;
     private Button btnRegister;
     private TextView tvLoginLink;
@@ -36,12 +44,22 @@ public class RegisterActivity extends AppCompatActivity {
         etRegisterName = findViewById(R.id.etRegisterName);
         etRegisterEmail = findViewById(R.id.etRegisterEmail);
         etRegisterPassword = findViewById(R.id.etRegisterPassword);
+        layoutRegisterPassword = findViewById(R.id.layoutRegisterPassword);
+        tvRuleMinLength = findViewById(R.id.tvRuleMinLength);
+        tvRuleUppercase = findViewById(R.id.tvRuleUppercase);
+        tvRuleLowercase = findViewById(R.id.tvRuleLowercase);
+        tvRuleNumber = findViewById(R.id.tvRuleNumber);
+        tvRuleSpecialChar = findViewById(R.id.tvRuleSpecialChar);
         spinnerRole = findViewById(R.id.spinnerRole);
         btnRegister = findViewById(R.id.btnRegister);
         tvLoginLink = findViewById(R.id.tvLoginLink);
         etRegisterPhone = findViewById(R.id.etRegisterPhone);
 
         EmailValidator.attach(etRegisterEmail);
+        PasswordValidator.attach(etRegisterPassword, layoutRegisterPassword, status -> {
+            updateChecklistUI(status);
+            btnRegister.setEnabled(status.isAllValid());
+        });
 
         registerViewModel = new ViewModelProvider(this).get(RegisterViewModel.class);
 
@@ -56,18 +74,19 @@ public class RegisterActivity extends AppCompatActivity {
         btnRegister.setOnClickListener(v -> {
             String name = etRegisterName.getText().toString().trim();
             String email = etRegisterEmail.getText().toString().trim();
-            String password = etRegisterPassword.getText().toString().trim();
+            String password = etRegisterPassword.getText() != null ? etRegisterPassword.getText().toString() : "";
             String selectedRole = spinnerRole.getSelectedItem().toString();
             String phoneNumber = etRegisterPhone.getText().toString().trim();
 
             boolean isEmailValid = EmailValidator.validate(etRegisterEmail);
+            boolean isPasswordValid = PasswordValidator.validate(etRegisterPassword, layoutRegisterPassword);
 
-            if (name.isEmpty() || password.isEmpty() || phoneNumber.isEmpty()) {
+            if (name.isEmpty() || phoneNumber.isEmpty()) {
                 Toast.makeText(this, "Please fill all fields", Toast.LENGTH_SHORT).show();
             } else if (!isEmailValid) {
                 Toast.makeText(this, EmailValidator.getError(email), Toast.LENGTH_SHORT).show();
-            } else if (password.length() < 6) {
-                Toast.makeText(this, "Password must be at least 6 characters", Toast.LENGTH_SHORT).show();
+            } else if (!isPasswordValid) {
+                // Error border and inline message are shown on layoutRegisterPassword
             } else {
                 registerViewModel.register(name, email, password, selectedRole, phoneNumber);
             }
@@ -78,6 +97,24 @@ public class RegisterActivity extends AppCompatActivity {
             startActivity(intent);
             finish();
         });
+    }
+
+    private void updateChecklistUI(PasswordValidator.RuleStatus status) {
+        updateRuleView(tvRuleMinLength, status.minLength, "At least 8 characters");
+        updateRuleView(tvRuleUppercase, status.uppercase, "At least 1 uppercase letter (A-Z)");
+        updateRuleView(tvRuleLowercase, status.lowercase, "At least 1 lowercase letter (a-z)");
+        updateRuleView(tvRuleNumber, status.digit, "At least 1 number (0-9)");
+        updateRuleView(tvRuleSpecialChar, status.specialChar, "At least 1 special character (!@#$...)");
+    }
+
+    private void updateRuleView(TextView ruleView, boolean passed, String label) {
+        if (passed) {
+            ruleView.setText("✓ " + label);
+            ruleView.setTextColor(ContextCompat.getColor(this, R.color.lp_green));
+        } else {
+            ruleView.setText("○ " + label);
+            ruleView.setTextColor(COLOR_RULE_UNMET);
+        }
     }
 
     private void setupObservers() {
