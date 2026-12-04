@@ -2,7 +2,10 @@ package com.localpro.localproandroid.views.providerDashboard;
 
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.InputType;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,6 +20,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
 import com.localpro.localproandroid.R;
+import com.localpro.localproandroid.utils.PhoneValidator;
 import com.localpro.localproandroid.viewmodels.ProfileViewModel;
 import com.localpro.localproandroid.viewmodels.ProviderDashboardHomeViewModel;
 
@@ -226,13 +230,33 @@ public class ProfileFragment extends Fragment {
         etName.setText(tvProfileName.getText().toString());
         layout.addView(etName);
 
+        LinearLayout phoneRow = new LinearLayout(requireContext());
+        phoneRow.setOrientation(LinearLayout.HORIZONTAL);
+        phoneRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView tvPhonePrefix = new TextView(requireContext());
+        tvPhonePrefix.setText("+94 ");
+        tvPhonePrefix.setTextColor(Color.parseColor("#00D2FF"));
+        tvPhonePrefix.setTextSize(16f);
+        tvPhonePrefix.setTypeface(null, Typeface.BOLD);
+        tvPhonePrefix.setClickable(false);
+        tvPhonePrefix.setFocusable(false);
+        phoneRow.addView(tvPhonePrefix);
+
         final EditText etPhone = new EditText(requireContext());
-        etPhone.setHint("Phone Number");
+        etPhone.setLayoutParams(new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        etPhone.setHint("77 123 4567");
         etPhone.setHintTextColor(Color.GRAY);
         etPhone.setTextColor(Color.WHITE);
+        etPhone.setInputType(InputType.TYPE_CLASS_NUMBER);
         String currentPhone = tvProfilePhone.getText().toString();
-        etPhone.setText(currentPhone.equals("Not set") ? "" : currentPhone);
-        layout.addView(etPhone);
+        if (!currentPhone.equals("Not set")) {
+            etPhone.setText(PhoneValidator.formatLocal(currentPhone));
+        }
+        PhoneValidator.attach(etPhone);
+        phoneRow.addView(etPhone);
+        layout.addView(phoneRow);
 
         final EditText etBio = new EditText(requireContext());
         etBio.setHint("Bio");
@@ -244,7 +268,13 @@ public class ProfileFragment extends Fragment {
 
         builder.setView(layout);
 
-        builder.setPositiveButton("Save", (dialog, which) -> {
+        builder.setPositiveButton("Save", null);
+        builder.setNegativeButton("Cancel", null);
+
+        AlertDialog dialog = builder.create();
+        dialog.show();
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String nameStr = etName.getText().toString().trim();
             String phoneStr = etPhone.getText().toString().trim();
             String bioStr = etBio.getText().toString().trim();
@@ -254,17 +284,21 @@ public class ProfileFragment extends Fragment {
                 return;
             }
 
-            // Update via ViewModel
-            profileViewModel.updateProfile(nameStr, phoneStr, bioStr);
+            if (!PhoneValidator.validate(etPhone)) {
+                return;
+            }
+
+            String e164Phone = PhoneValidator.toE164(phoneStr);
+
+            // Update via ViewModel (saves E.164 phone to API and SharedPreferences provider_phone)
+            profileViewModel.updateProfile(nameStr, e164Phone, bioStr);
 
             // Update UI views directly for immediate feedback
             tvProfileName.setText(nameStr);
-            tvProfilePhone.setText(phoneStr.isEmpty() ? "Not set" : phoneStr);
+            tvProfilePhone.setText(e164Phone);
             tvProfileBio.setText(bioStr.isEmpty() ? "Bio not set" : bioStr);
             tvProfileInitials.setText(String.valueOf(nameStr.charAt(0)).toUpperCase());
+            dialog.dismiss();
         });
-
-        builder.setNegativeButton("Cancel", null);
-        builder.show();
     }
 }

@@ -82,6 +82,7 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/layoutRegisterPhone"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -89,13 +90,20 @@
             android:hint="Phone Number"
             android:textColorHint="#94A3B8"
             app:boxStrokeColor="#00D2FF"
-            app:hintTextColor="#00D2FF">
+            app:boxStrokeErrorColor="@color/lp_red"
+            app:errorTextColor="@color/lp_red"
+            app:expandedHintEnabled="false"
+            app:hintTextColor="#00D2FF"
+            app:placeholderText="77 123 4567"
+            app:placeholderTextColor="#64748B"
+            app:prefixText="+94 "
+            app:prefixTextColor="#00D2FF">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etRegisterPhone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="phone"
+                android:inputType="number"
                 android:textColor="#FFFFFF" />
         </com.google.android.material.textfield.TextInputLayout>
 

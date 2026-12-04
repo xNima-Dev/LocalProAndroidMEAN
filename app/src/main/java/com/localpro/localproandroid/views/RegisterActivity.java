@@ -21,6 +21,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.localpro.localproandroid.R;
 import com.localpro.localproandroid.utils.EmailValidator;
 import com.localpro.localproandroid.utils.PasswordValidator;
+import com.localpro.localproandroid.utils.PhoneValidator;
 import com.localpro.localproandroid.viewmodels.RegisterViewModel;
 
 public class RegisterActivity extends AppCompatActivity {
@@ -28,7 +29,7 @@ public class RegisterActivity extends AppCompatActivity {
     private static final int COLOR_RULE_UNMET = Color.parseColor("#94A3B8");
 
     private EditText etRegisterName, etRegisterEmail, etRegisterPassword, etRegisterPhone;
-    private TextInputLayout layoutRegisterPassword;
+    private TextInputLayout layoutRegisterPhone, layoutRegisterPassword;
     private LinearLayout layoutPasswordChecklist;
     private TextView tvRuleMinLength, tvRuleUppercase, tvRuleLowercase, tvRuleNumber, tvRuleSpecialChar;
     private Spinner spinnerRole;
@@ -57,8 +58,10 @@ public class RegisterActivity extends AppCompatActivity {
         btnRegister = findViewById(R.id.btnRegister);
         tvLoginLink = findViewById(R.id.tvLoginLink);
         etRegisterPhone = findViewById(R.id.etRegisterPhone);
+        layoutRegisterPhone = findViewById(R.id.layoutRegisterPhone);
 
         EmailValidator.attach(etRegisterEmail);
+        PhoneValidator.attach(etRegisterPhone, layoutRegisterPhone);
         PasswordValidator.attach(etRegisterPassword, layoutRegisterPassword, layoutPasswordChecklist, status -> {
             updateChecklistUI(status);
             btnRegister.setEnabled(status.isAllValid());
@@ -82,16 +85,20 @@ public class RegisterActivity extends AppCompatActivity {
             String phoneNumber = etRegisterPhone.getText().toString().trim();
 
             boolean isEmailValid = EmailValidator.validate(etRegisterEmail);
+            boolean isPhoneValid = PhoneValidator.validate(etRegisterPhone, layoutRegisterPhone);
             boolean isPasswordValid = PasswordValidator.validate(etRegisterPassword, layoutRegisterPassword);
 
-            if (name.isEmpty() || phoneNumber.isEmpty()) {
+            if (name.isEmpty()) {
                 Toast.makeText(this, "Please fill all fields", Toast.LENGTH_SHORT).show();
             } else if (!isEmailValid) {
                 Toast.makeText(this, EmailValidator.getError(email), Toast.LENGTH_SHORT).show();
+            } else if (!isPhoneValid) {
+                Toast.makeText(this, PhoneValidator.getError(phoneNumber), Toast.LENGTH_SHORT).show();
             } else if (!isPasswordValid) {
                 // Error border and inline message are shown on layoutRegisterPassword
             } else {
-                registerViewModel.register(name, email, password, selectedRole, phoneNumber);
+                String e164Phone = PhoneValidator.toE164(phoneNumber);
+                registerViewModel.register(name, email, password, selectedRole, e164Phone);
             }
         });
 
@@ -140,9 +147,16 @@ public class RegisterActivity extends AppCompatActivity {
                 editor.putString("provider_name", savedName);
                 editor.putString("customer_name", savedName);
 
-                // Save phone from server
+                // Save phone from server in E.164 format
                 String apiPhone = authResponse.getUser().getPhoneNumber();
-                if (apiPhone != null && !apiPhone.isEmpty()) {
+                String e164Phone = PhoneValidator.toE164(apiPhone);
+                if (e164Phone == null) {
+                    String enteredPhone = etRegisterPhone.getText() != null ? etRegisterPhone.getText().toString() : "";
+                    e164Phone = PhoneValidator.toE164(enteredPhone);
+                }
+                if (e164Phone != null) {
+                    editor.putString("provider_phone", e164Phone);
+                } else if (apiPhone != null && !apiPhone.isEmpty()) {
                     editor.putString("provider_phone", apiPhone);
                 }
 
