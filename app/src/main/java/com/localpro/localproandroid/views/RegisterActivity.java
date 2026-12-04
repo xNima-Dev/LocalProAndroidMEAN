@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -28,6 +29,7 @@ public class RegisterActivity extends AppCompatActivity {
 
     private EditText etRegisterName, etRegisterEmail, etRegisterPassword, etRegisterPhone;
     private TextInputLayout layoutRegisterPassword;
+    private LinearLayout layoutPasswordChecklist;
     private TextView tvRuleMinLength, tvRuleUppercase, tvRuleLowercase, tvRuleNumber, tvRuleSpecialChar;
     private Spinner spinnerRole;
     private Button btnRegister;
@@ -45,6 +47,7 @@ public class RegisterActivity extends AppCompatActivity {
         etRegisterEmail = findViewById(R.id.etRegisterEmail);
         etRegisterPassword = findViewById(R.id.etRegisterPassword);
         layoutRegisterPassword = findViewById(R.id.layoutRegisterPassword);
+        layoutPasswordChecklist = findViewById(R.id.layoutPasswordChecklist);
         tvRuleMinLength = findViewById(R.id.tvRuleMinLength);
         tvRuleUppercase = findViewById(R.id.tvRuleUppercase);
         tvRuleLowercase = findViewById(R.id.tvRuleLowercase);
@@ -56,7 +59,7 @@ public class RegisterActivity extends AppCompatActivity {
         etRegisterPhone = findViewById(R.id.etRegisterPhone);
 
         EmailValidator.attach(etRegisterEmail);
-        PasswordValidator.attach(etRegisterPassword, layoutRegisterPassword, status -> {
+        PasswordValidator.attach(etRegisterPassword, layoutRegisterPassword, layoutPasswordChecklist, status -> {
             updateChecklistUI(status);
             btnRegister.setEnabled(status.isAllValid());
         });

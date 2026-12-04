@@ -2,6 +2,7 @@ package com.localpro.localproandroid.utils;
 
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.View;
 import android.widget.EditText;
 
 import com.google.android.material.textfield.TextInputLayout;
@@ -131,14 +132,39 @@ public final class PasswordValidator {
     public static void attach(EditText passwordField,
                               TextInputLayout passwordLayout,
                               StatusListener listener) {
+        attach(passwordField, passwordLayout, null, listener);
+    }
+
+    /**
+     * Attaches live typing, tap/focus checklist visibility, and focus-loss validation.
+     */
+    public static void attach(EditText passwordField,
+                              TextInputLayout passwordLayout,
+                              View checklistContainer,
+                              StatusListener listener) {
         if (passwordField == null) {
             return;
         }
+
+        final boolean[] hasInteracted = {false};
 
         String initial = passwordField.getText() != null ? passwordField.getText().toString() : "";
         if (listener != null) {
             listener.onStatusChanged(evaluate(initial));
         }
+        if (checklistContainer != null) {
+            checklistContainer.setVisibility(View.GONE);
+        }
+
+        Runnable revealChecklistIfInvalid = () -> {
+            hasInteracted[0] = true;
+            if (checklistContainer != null) {
+                String current = passwordField.getText() != null ? passwordField.getText().toString() : "";
+                checklistContainer.setVisibility(isValid(current) ? View.GONE : View.VISIBLE);
+            }
+        };
+
+        passwordField.setOnClickListener(v -> revealChecklistIfInvalid.run());
 
         passwordField.addTextChangedListener(new TextWatcher() {
             @Override
@@ -150,19 +176,35 @@ public final class PasswordValidator {
             @Override
             public void afterTextChanged(Editable s) {
                 String text = s != null ? s.toString() : "";
+                if (!text.isEmpty()) {
+                    hasInteracted[0] = true;
+                }
+
                 RuleStatus status = evaluate(text);
                 if (listener != null) {
                     listener.onStatusChanged(status);
                 }
-                if (status.isAllValid() && passwordLayout != null) {
-                    passwordLayout.setError(null);
-                    passwordLayout.setErrorEnabled(false);
+                if (status.isAllValid()) {
+                    if (passwordLayout != null) {
+                        passwordLayout.setError(null);
+                        passwordLayout.setErrorEnabled(false);
+                    }
+                    if (checklistContainer != null) {
+                        checklistContainer.setVisibility(View.GONE);
+                    }
+                } else if (checklistContainer != null && hasInteracted[0]) {
+                    checklistContainer.setVisibility(View.VISIBLE);
                 }
             }
         });
 
         passwordField.setOnFocusChangeListener((v, hasFocus) -> {
-            if (!hasFocus && passwordLayout != null) {
+            if (hasFocus) {
+                revealChecklistIfInvalid.run();
+                return;
+            }
+
+            if (passwordLayout != null) {
                 String current = passwordField.getText() != null ? passwordField.getText().toString() : "";
                 String error = getError(current);
                 if (error != null) {
@@ -171,6 +213,16 @@ public final class PasswordValidator {
                 } else {
                     passwordLayout.setError(null);
                     passwordLayout.setErrorEnabled(false);
+                }
+            }
+
+            // Keep checklist visible while invalid even after losing focus; hide when valid.
+            if (checklistContainer != null) {
+                String current = passwordField.getText() != null ? passwordField.getText().toString() : "";
+                if (isValid(current)) {
+                    checklistContainer.setVisibility(View.GONE);
+                } else if (hasInteracted[0]) {
+                    checklistContainer.setVisibility(View.VISIBLE);
                 }
             }
         });
