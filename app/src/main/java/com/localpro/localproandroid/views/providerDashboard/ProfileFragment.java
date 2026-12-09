@@ -249,7 +249,7 @@ public class ProfileFragment extends Fragment {
         etPhone.setHint("77 123 4567");
         etPhone.setHintTextColor(Color.GRAY);
         etPhone.setTextColor(Color.WHITE);
-        etPhone.setInputType(InputType.TYPE_CLASS_NUMBER);
+        etPhone.setInputType(InputType.TYPE_CLASS_PHONE);
         String currentPhone = tvProfilePhone.getText().toString();
         if (!currentPhone.equals("Not set")) {
             etPhone.setText(PhoneValidator.formatLocal(currentPhone));

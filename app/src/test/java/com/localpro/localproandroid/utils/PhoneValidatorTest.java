@@ -47,6 +47,7 @@ public class PhoneValidatorTest {
     @Test
     public void toE164_formatsAllValidCasesWithoutSpaces() {
         assertEquals("+94771234567", PhoneValidator.toE164("771234567"));
+        assertEquals("+94771234567", PhoneValidator.toE164("77 123 4567"));
         assertEquals("+94771234567", PhoneValidator.toE164("0771234567"));
         assertEquals("+94771234567", PhoneValidator.toE164("+94771234567"));
         assertEquals("+94771234567", PhoneValidator.toE164("077-123-4567"));
@@ -79,8 +80,14 @@ public class PhoneValidatorTest {
     @Test
     public void formatLocal_groupsDigitsWithSpaces() {
         assertEquals("", PhoneValidator.formatLocal("0"));
-        assertEquals("77", PhoneValidator.formatLocal("077"));
+        assertEquals("7", PhoneValidator.formatLocal("7"));
+        assertEquals("77", PhoneValidator.formatLocal("77"));
+        assertEquals("77 1", PhoneValidator.formatLocal("771"));
         assertEquals("77 123", PhoneValidator.formatLocal("77123"));
+        assertEquals("77 123 4", PhoneValidator.formatLocal("771234"));
+        assertEquals("77 123 45", PhoneValidator.formatLocal("7712345"));
+        assertEquals("77 123 4567", PhoneValidator.formatLocal("771234567"));
+        assertEquals("77", PhoneValidator.formatLocal("077"));
         assertEquals("77 123 4567", PhoneValidator.formatLocal("+94 077-123-4567"));
     }
 }

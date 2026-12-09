@@ -213,6 +213,7 @@ public final class PhoneValidator {
         private final View.OnFocusChangeListener focusChangeListener;
         private final View.OnAttachStateChangeListener attachStateChangeListener;
         private boolean isUpdating = false;
+        private int pendingBackspaceDigitIndex = -1;
 
         FieldAttachment(EditText phoneField, TextInputLayout phoneLayout) {
             this.phoneField = phoneField;
@@ -224,7 +225,14 @@ public final class PhoneValidator {
 
             this.textWatcher = new TextWatcher() {
                 @Override
-                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                    if (!isUpdating && s != null && count == 1 && after == 0
+                            && start > 0 && start < s.length() && s.charAt(start) == ' ') {
+                        pendingBackspaceDigitIndex = start - 1;
+                    } else if (!isUpdating) {
+                        pendingBackspaceDigitIndex = -1;
+                    }
+                }
 
                 @Override
                 public void onTextChanged(CharSequence s, int start, int before, int count) {}
@@ -236,6 +244,16 @@ public final class PhoneValidator {
                     }
 
                     cancelPending();
+
+                    if (pendingBackspaceDigitIndex >= 0 && pendingBackspaceDigitIndex < s.length()) {
+                        int digitIndex = pendingBackspaceDigitIndex;
+                        pendingBackspaceDigitIndex = -1;
+                        isUpdating = true;
+                        s.delete(digitIndex, digitIndex + 1);
+                        isUpdating = false;
+                    } else {
+                        pendingBackspaceDigitIndex = -1;
+                    }
 
                     String raw = s.toString();
                     String formatted = formatLocal(raw);
