@@ -79,10 +79,10 @@ public class Step1BasicDetailsFragment extends Fragment {
         etHourlyRate = view.findViewById(R.id.etHourlyRate);
         btnNext = view.findViewById(R.id.btnNextStep1);
 
-        // Setup Spinner
+        // Setup Spinner with light text on dark background
         ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
-                android.R.layout.simple_spinner_item, displayCategories);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                R.layout.item_spinner_dark, displayCategories);
+        adapter.setDropDownViewResource(R.layout.item_spinner_dropdown_dark);
         spinnerCategory.setAdapter(adapter);
 
         // Pre-fill existing data from ViewModel (if user returned to this step)

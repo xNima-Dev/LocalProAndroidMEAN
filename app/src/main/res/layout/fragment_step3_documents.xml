@@ -6,21 +6,36 @@
     android:background="#0F172A"
     android:fillViewport="true">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="12dp"
+        android:paddingBottom="24dp">
 
-        <TextView
-            android:id="@+id/tvStepTitle"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Step 3: Verification Documents &#128248;"
-            android:textColor="#00D2FF"
-            android:textSize="20sp"
-            android:textStyle="bold"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_upload_photo"
+                app:tint="#00D2FF" />
+
+            <TextView
+                android:id="@+id/tvStepTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="Step 3: Verification Documents"
+                android:textColor="#00D2FF"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvStepSubtitle"
@@ -29,79 +44,132 @@
             android:layout_marginTop="8dp"
             android:text="Upload a clear photo of your Government ID and optional certifications to complete the verification process."
             android:textColor="#94A3B8"
-            android:textSize="14sp"
-            app:layout_constraintTop_toBottomOf="@id/tvStepTitle" />
+            android:textSize="14sp" />
 
-        <Button
+        <TextView
+            android:id="@+id/tvIdLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Government ID / Passport (Required)"
+            android:textColor="#CBD5E1"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnUploadId"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="24dp"
-            android:backgroundTint="#1E293B"
-            android:text="&#128248; Upload NIC / Passport Photo"
-            android:textColor="#00D2FF"
-            app:layout_constraintTop_toBottomOf="@id/tvStepSubtitle" />
-
-        <ImageView
-            android:id="@+id/ivIdPreview"
-            android:layout_width="match_parent"
-            android:layout_height="120dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:scaleType="centerCrop"
-            android:visibility="gone"
-            app:layout_constraintTop_toBottomOf="@id/btnUploadId" />
+            android:backgroundTint="#1E293B"
+            android:minHeight="52dp"
+            android:text="Upload NIC / Passport Photo"
+            android:textAllCaps="false"
+            android:textColor="#00D2FF"
+            app:cornerRadius="12dp"
+            app:icon="@drawable/ic_upload_photo"
+            app:iconGravity="textStart"
+            app:iconTint="#00D2FF"
+            app:strokeColor="#334155"
+            app:strokeWidth="1dp" />
 
-        <Button
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardIdPreview"
+            android:layout_width="match_parent"
+            android:layout_height="160dp"
+            android:layout_marginTop="10dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="#1E293B"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeColor="#334155"
+            app:strokeWidth="1dp">
+
+            <ImageView
+                android:id="@+id/ivIdPreview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Selected ID photo preview"
+                android:scaleType="centerCrop" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:id="@+id/tvCertLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Certifications (Optional)"
+            android:textColor="#CBD5E1"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnUploadCertificate"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="16dp"
-            android:backgroundTint="#1E293B"
-            android:text="&#128220; Upload Certifications (Optional)"
-            android:textColor="#00D2FF"
-            app:layout_constraintTop_toBottomOf="@id/ivIdPreview" />
-
-        <ImageView
-            android:id="@+id/ivCertificatePreview"
-            android:layout_width="match_parent"
-            android:layout_height="120dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:scaleType="centerCrop"
-            android:visibility="gone"
-            app:layout_constraintTop_toBottomOf="@id/btnUploadCertificate" />
+            android:backgroundTint="#1E293B"
+            android:minHeight="52dp"
+            android:text="Upload Certifications (Optional)"
+            android:textAllCaps="false"
+            android:textColor="#00D2FF"
+            app:cornerRadius="12dp"
+            app:icon="@drawable/ic_certificate"
+            app:iconGravity="textStart"
+            app:iconTint="#00D2FF"
+            app:strokeColor="#334155"
+            app:strokeWidth="1dp" />
 
-        <LinearLayout
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardCertificatePreview"
+            android:layout_width="match_parent"
+            android:layout_height="160dp"
+            android:layout_marginTop="10dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="#1E293B"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeColor="#334155"
+            app:strokeWidth="1dp">
+
+            <ImageView
+                android:id="@+id/ivCertificatePreview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Selected certificate photo preview"
+                android:scaleType="centerCrop" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSubmitOnboarding"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:layout_marginBottom="24dp"
-            android:orientation="horizontal"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/ivCertificatePreview"
-            app:layout_constraintVertical_bias="1.0">
+            android:layout_marginTop="28dp"
+            android:backgroundTint="#00D2FF"
+            android:minHeight="54dp"
+            android:text="SUBMIT FOR VERIFICATION"
+            android:textColor="#0F172A"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:cornerRadius="12dp" />
 
-            <Button
-                android:id="@+id/btnBackStep3"
-                android:layout_width="0dp"
-                android:layout_height="55dp"
-                android:layout_marginRight="8dp"
-                android:layout_weight="1"
-                android:backgroundTint="#1E293B"
-                android:text="BACK"
-                android:textColor="#00D2FF"
-                android:textStyle="bold" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnBackStep3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="#1E293B"
+            android:minHeight="50dp"
+            android:text="BACK"
+            android:textColor="#00D2FF"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:cornerRadius="12dp" />
 
-            <Button
-                android:id="@+id/btnSubmitOnboarding"
-                android:layout_width="0dp"
-                android:layout_height="55dp"
-                android:layout_marginLeft="8dp"
-                android:layout_weight="1.5"
-                android:backgroundTint="#00D2FF"
-                android:text="SUBMIT FOR VERIFICATION"
-                android:textColor="#0F172A"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
+    </LinearLayout>
 </ScrollView>

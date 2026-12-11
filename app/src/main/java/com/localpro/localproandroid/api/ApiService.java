@@ -52,9 +52,9 @@ public interface ApiService {
     @Multipart
     @POST("api/auth/onboarding")
     Call<OnboardingResponse> completeOnboarding(
+            @Header("Authorization") String token,
             @Part MultipartBody.Part idImage,
             @Part MultipartBody.Part certificateImage,
-            @Part("userId") RequestBody userId,
             @Part("experience") RequestBody experience,
             @Part("hourlyRate") RequestBody hourlyRate,
             @Part("bio") RequestBody bio,

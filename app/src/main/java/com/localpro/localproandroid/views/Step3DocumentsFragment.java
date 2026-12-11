@@ -19,6 +19,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.google.android.material.card.MaterialCardView;
 import com.localpro.localproandroid.R;
 import com.localpro.localproandroid.viewmodels.OnboardingViewModel;
 
@@ -26,6 +27,7 @@ public class Step3DocumentsFragment extends Fragment {
 
     private Button btnUploadId, btnUploadCertificate, btnBack, btnSubmit;
     private ImageView ivIdPreview, ivCertificatePreview;
+    private MaterialCardView cardIdPreview, cardCertificatePreview;
 
     private OnboardingViewModel viewModel;
     private String uploadType = "";
@@ -38,11 +40,11 @@ public class Step3DocumentsFragment extends Fragment {
                     if (uploadType.equals("ID")) {
                         viewModel.setIdImageUri(selectedImageUri);
                         ivIdPreview.setImageURI(selectedImageUri);
-                        ivIdPreview.setVisibility(View.VISIBLE);
+                        cardIdPreview.setVisibility(View.VISIBLE);
                     } else if (uploadType.equals("CERT")) {
                         viewModel.setCertificateImageUri(selectedImageUri);
                         ivCertificatePreview.setImageURI(selectedImageUri);
-                        ivCertificatePreview.setVisibility(View.VISIBLE);
+                        cardCertificatePreview.setVisibility(View.VISIBLE);
                     }
                 }
             }
@@ -67,6 +69,8 @@ public class Step3DocumentsFragment extends Fragment {
         btnSubmit = view.findViewById(R.id.btnSubmitOnboarding);
         ivIdPreview = view.findViewById(R.id.ivIdPreview);
         ivCertificatePreview = view.findViewById(R.id.ivCertificatePreview);
+        cardIdPreview = view.findViewById(R.id.cardIdPreview);
+        cardCertificatePreview = view.findViewById(R.id.cardCertificatePreview);
 
         // Restore image previews if they already exist in ViewModel
         restoreState();
@@ -105,11 +109,11 @@ public class Step3DocumentsFragment extends Fragment {
     private void restoreState() {
         if (viewModel.getIdImageUri().getValue() != null) {
             ivIdPreview.setImageURI(viewModel.getIdImageUri().getValue());
-            ivIdPreview.setVisibility(View.VISIBLE);
+            cardIdPreview.setVisibility(View.VISIBLE);
         }
         if (viewModel.getCertificateImageUri().getValue() != null) {
             ivCertificatePreview.setImageURI(viewModel.getCertificateImageUri().getValue());
-            ivCertificatePreview.setVisibility(View.VISIBLE);
+            cardCertificatePreview.setVisibility(View.VISIBLE);
         }
     }
 

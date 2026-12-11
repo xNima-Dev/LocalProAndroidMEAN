@@ -63,12 +63,18 @@ public class OnboardingViewModel extends ViewModel {
     public void setIdImageUri(Uri value) { idImageUri.setValue(value); }
     public void setCertificateImageUri(Uri value) { certificateImageUri.setValue(value); }
 
-    public void submitOnboarding(String userId, ContentResolver contentResolver, File cacheDir) {
+    public void submitOnboarding(String authToken, ContentResolver contentResolver, File cacheDir) {
+        if (authToken == null || authToken.trim().isEmpty()) {
+            errorMessage.setValue("Session expired. Please log in again.");
+            return;
+        }
+
         isLoading.setValue(true);
         errorMessage.setValue(null);
 
+        String bearerToken = authToken.startsWith("Bearer ") ? authToken : "Bearer " + authToken;
+
         // Prepare RequestBodies for text fields
-        RequestBody userIdBody = RequestBody.create(MediaType.parse("text/plain"), userId);
         RequestBody expBody = RequestBody.create(MediaType.parse("text/plain"), experience.getValue() != null ? experience.getValue().trim() : "");
         RequestBody rateBody = RequestBody.create(MediaType.parse("text/plain"), hourlyRate.getValue() != null ? hourlyRate.getValue().trim() : "");
         RequestBody bioBody = RequestBody.create(MediaType.parse("text/plain"), bio.getValue() != null ? bio.getValue().trim() : "");
@@ -88,7 +94,7 @@ public class OnboardingViewModel extends ViewModel {
         }
 
         ApiService apiService = RetrofitClient.getApiService();
-        apiService.completeOnboarding(idFilePart, certFilePart, userIdBody, expBody, rateBody, bioBody, categoryBody)
+        apiService.completeOnboarding(bearerToken, idFilePart, certFilePart, expBody, rateBody, bioBody, categoryBody)
                 .enqueue(new Callback<OnboardingResponse>() {
                     @Override
                     public void onResponse(Call<OnboardingResponse> call, Response<OnboardingResponse> response) {
@@ -99,7 +105,11 @@ public class OnboardingViewModel extends ViewModel {
                             try {
                                 if (response.errorBody() != null) {
                                     JSONObject jObjError = new JSONObject(response.errorBody().string());
-                                    errorMessage.setValue(jObjError.getString("message"));
+                                    String msg = jObjError.optString("message", "");
+                                    if (msg.isEmpty()) {
+                                        msg = jObjError.optString("error", "Submission failed. Please try again.");
+                                    }
+                                    errorMessage.setValue(msg);
                                 } else {
                                     errorMessage.setValue("Submission failed. Please try again.");
                                 }

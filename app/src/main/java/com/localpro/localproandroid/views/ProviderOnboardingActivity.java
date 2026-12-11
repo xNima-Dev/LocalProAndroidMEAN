@@ -9,6 +9,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -29,6 +32,22 @@ public class ProviderOnboardingActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_provider_onboarding);
+
+        View rootView = findViewById(R.id.rootOnboarding);
+        final int baseLeft = rootView.getPaddingLeft();
+        final int baseTop = rootView.getPaddingTop();
+        final int baseRight = rootView.getPaddingRight();
+        final int baseBottom = rootView.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
+            Insets systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(
+                    baseLeft + systemBars.left,
+                    baseTop + systemBars.top,
+                    baseRight + systemBars.right,
+                    baseBottom + systemBars.bottom
+            );
+            return WindowInsetsCompat.CONSUMED;
+        });
 
         userId = getIntent().getStringExtra("USER_ID");
         if (userId == null) {
@@ -135,7 +154,13 @@ public class ProviderOnboardingActivity extends AppCompatActivity {
     }
 
     public void submitOnboardingForm() {
-        viewModel.submitOnboarding(userId, getContentResolver(), getCacheDir());
+        SharedPreferences sharedPrefs = getSharedPreferences("LocalProPrefs", MODE_PRIVATE);
+        String token = sharedPrefs.getString("auth_token", null);
+        if (token == null || token.trim().isEmpty()) {
+            Toast.makeText(this, "Session expired. Please log in again.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        viewModel.submitOnboarding(token, getContentResolver(), getCacheDir());
     }
 
     @android.annotation.SuppressLint("GestureBackNavigation")
