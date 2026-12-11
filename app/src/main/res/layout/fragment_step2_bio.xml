@@ -42,7 +42,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Introduce yourself to potential clients. A good bio increases your chances of getting hired."
+            android:text="Introduce yourself to potential clients (30 to 500 characters). A clear bio builds trust."
             android:textColor="#94A3B8"
             android:textSize="14sp" />
 
@@ -51,7 +51,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="Professional Bio"
+            android:text="Professional Bio (30 - 500 characters)"
             android:textColor="#CBD5E1"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -65,14 +65,26 @@
             android:gravity="top|start"
             android:hint="Tell customers about your skills, values, and experience. Why should they hire you?"
             android:inputType="textMultiLine"
+            android:maxLength="500"
             android:padding="16dp"
             android:textColor="#FFFFFF"
             android:textColorHint="#64748B" />
 
+        <TextView
+            android:id="@+id/tvBioCounter"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="end"
+            android:paddingEnd="4dp"
+            android:text="0 / 500 (min 30)"
+            android:textColor="#94A3B8"
+            android:textSize="12sp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
+            android:layout_marginTop="28dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton

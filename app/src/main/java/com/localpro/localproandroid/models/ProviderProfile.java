@@ -1,7 +1,15 @@
 package com.localpro.localproandroid.models;
 
+import com.localpro.localproandroid.utils.OnboardingValidator;
+
+import java.util.Collections;
+import java.util.List;
+
 public class ProviderProfile {
     private String serviceCategory;
+    private List<String> serviceCategories;
+    private String otherServiceType;
+    private List<String> serviceAreas;
     private String experience;
     private double hourlyRate;
     private String bio;
@@ -12,6 +20,23 @@ public class ProviderProfile {
 
     public String getServiceCategory() {
         return serviceCategory;
+    }
+
+    public List<String> getServiceCategories() {
+        return serviceCategories != null ? serviceCategories : Collections.emptyList();
+    }
+
+    public String getOtherServiceType() {
+        return otherServiceType != null ? otherServiceType : "";
+    }
+
+    public List<String> getServiceAreas() {
+        return serviceAreas != null ? serviceAreas : Collections.emptyList();
+    }
+
+    public String getDisplayCategory() {
+        return OnboardingValidator.formatCategoriesForDisplay(
+                serviceCategories, serviceCategory, otherServiceType);
     }
 
     public String getExperience() {

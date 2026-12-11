@@ -16,6 +16,7 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.localpro.localproandroid.R;
+import com.localpro.localproandroid.utils.OnboardingValidator;
 import com.localpro.localproandroid.viewmodels.OnboardingViewModel;
 
 public class ProviderOnboardingActivity extends AppCompatActivity {
@@ -65,8 +66,9 @@ public class ProviderOnboardingActivity extends AppCompatActivity {
         pbSteps = findViewById(R.id.pbSteps);
         layoutLoading = findViewById(R.id.layoutLoading);
 
-        // Initialize Shared ViewModel scoped to this Activity
+        // Initialize Shared ViewModel scoped to this Activity and load any saved draft
         viewModel = new ViewModelProvider(this).get(OnboardingViewModel.class);
+        viewModel.loadDraft(getSharedPreferences("LocalProPrefs", MODE_PRIVATE), userId);
 
         setupObservers();
 
@@ -96,20 +98,31 @@ public class ProviderOnboardingActivity extends AppCompatActivity {
 
                 // Save onboarding state in SharedPreferences
                 SharedPreferences sharedPrefs = getSharedPreferences("LocalProPrefs", MODE_PRIVATE);
-                String userId = sharedPrefs.getString("user_id", "");
+                String savedUserId = sharedPrefs.getString("user_id", userId != null ? userId : "");
                 SharedPreferences.Editor editor = sharedPrefs.edit();
-                editor.putBoolean("is_onboarded_" + userId, true);
+                editor.putBoolean("is_onboarded_" + savedUserId, true);
 
-                // Cache category and bio so Profile screen can display them
+                // Cache categories and bio so Profile screen can display them
                 String cat = viewModel.getCategory().getValue();
+                String displayCats = OnboardingValidator.formatCategoriesForDisplay(
+                        viewModel.getSelectedCategories().getValue(),
+                        cat,
+                        viewModel.getOtherServiceType().getValue()
+                );
                 String bio = viewModel.getBio().getValue();
                 if (cat != null && !cat.trim().isEmpty()) {
                     editor.putString("provider_category", cat.trim());
+                }
+                if (displayCats != null && !displayCats.trim().isEmpty()) {
+                    editor.putString("provider_categories", displayCats.trim());
                 }
                 if (bio != null && !bio.trim().isEmpty()) {
                     editor.putString("provider_bio", bio.trim());
                 }
                 editor.apply();
+
+                // Clear onboarding draft after successful submit
+                viewModel.clearDraft(sharedPrefs, userId);
 
                 // Navigate to dashboard
                 Intent intent = new Intent(this, ProviderDashboardActivity.class);

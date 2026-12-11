@@ -121,6 +121,14 @@ public class MainActivity extends AppCompatActivity {
                     isOnboardedFromServer = authResponse.getUser().getProviderProfile() != null;
                     if (isOnboardedFromServer) {
                         editor.putBoolean("is_onboarded_" + userId, true);
+                        String displayCats = authResponse.getUser().getProviderProfile().getDisplayCategory();
+                        if (displayCats != null && !displayCats.trim().isEmpty()) {
+                            editor.putString("provider_categories", displayCats);
+                        }
+                        String legacyCat = authResponse.getUser().getProviderProfile().getServiceCategory();
+                        if (legacyCat != null && !legacyCat.trim().isEmpty()) {
+                            editor.putString("provider_category", legacyCat);
+                        }
                     }
                 }
                 editor.apply();

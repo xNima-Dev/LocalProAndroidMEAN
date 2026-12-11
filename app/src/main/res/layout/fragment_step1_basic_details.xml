@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scrollStep1"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#0F172A"
@@ -42,7 +43,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Provide your core details, including the service you offer, experience, and expected rate."
+            android:text="Select one or more services you offer, your service districts, experience, and expected hourly rate."
             android:textColor="#94A3B8"
             android:textSize="14sp" />
 
@@ -51,31 +52,147 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="Service Type"
+            android:text="Service Types (Select one or more)"
             android:textColor="#CBD5E1"
             android:textSize="14sp"
             android:textStyle="bold" />
 
-        <FrameLayout
+        <LinearLayout
+            android:id="@+id/layoutCategorySelector"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/input_background"
+            android:clickable="true"
+            android:contentDescription="Select service types"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="54dp"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="12dp">
+
+            <TextView
+                android:id="@+id/tvSelectedCategories"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Tap to select service types"
+                android:textColor="#64748B"
+                android:textSize="15sp" />
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:importantForAccessibility="no"
+                android:rotation="270"
+                android:src="@drawable/ic_chevron_left"
+                app:tint="#00D2FF" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvCategoryError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="Please select at least one service type"
+            android:textColor="@color/lp_red"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvOtherServiceLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Other Service Type"
+            android:textColor="#CBD5E1"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <EditText
+            android:id="@+id/etOtherServiceType"
             android:layout_width="match_parent"
             android:layout_height="54dp"
             android:layout_marginTop="8dp"
-            android:background="@drawable/input_background">
+            android:background="@drawable/input_background"
+            android:hint="Specify your service (e.g., Roof Repair)"
+            android:inputType="textCapWords"
+            android:maxLength="50"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#64748B"
+            android:visibility="gone" />
 
-            <Spinner
-                android:id="@+id/spinnerCategory"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:backgroundTint="#00D2FF"
-                android:popupBackground="#1E293B" />
-        </FrameLayout>
+        <TextView
+            android:id="@+id/tvAreaLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Service Areas (Sri Lankan Districts)"
+            android:textColor="#CBD5E1"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/layoutAreaSelector"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/input_background"
+            android:clickable="true"
+            android:contentDescription="Select Sri Lankan districts"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="54dp"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="12dp">
+
+            <TextView
+                android:id="@+id/tvSelectedAreas"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Tap to select districts"
+                android:textColor="#64748B"
+                android:textSize="15sp" />
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:importantForAccessibility="no"
+                android:rotation="270"
+                android:src="@drawable/ic_chevron_left"
+                app:tint="#00D2FF" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvAreaError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="Please select at least one service area district"
+            android:textColor="@color/lp_red"
+            android:textSize="12sp"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/tvExperienceLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="Years of Experience"
+            android:text="Years of Experience (0 - 50)"
             android:textColor="#CBD5E1"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -88,6 +205,7 @@
             android:background="@drawable/input_background"
             android:hint="e.g., 5"
             android:inputType="number"
+            android:maxLength="2"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
             android:textColor="#FFFFFF"
@@ -98,7 +216,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="Expected Hourly Rate (Rs.)"
+            android:text="Expected Hourly Rate (Min Rs. 300)"
             android:textColor="#CBD5E1"
             android:textSize="14sp"
             android:textStyle="bold" />

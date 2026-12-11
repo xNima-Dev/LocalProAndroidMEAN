@@ -37,6 +37,9 @@ public class ProviderListResponse {
     public static class ProviderProfile {
         private String category;
         private String serviceCategory;
+        private List<String> serviceCategories;
+        private String otherServiceType;
+        private List<String> serviceAreas;
         private boolean isVerified;
         private boolean isOnline;
         private String profileImage;
@@ -44,8 +47,16 @@ public class ProviderListResponse {
         private double hourlyRate;
         private String bio;
 
-        public String getCategory() { return category != null ? category : serviceCategory; }
+        public String getCategory() {
+            if (category != null && !category.isEmpty()) return category;
+            if (serviceCategory != null && !serviceCategory.isEmpty()) return serviceCategory;
+            if (serviceCategories != null && !serviceCategories.isEmpty()) return serviceCategories.get(0);
+            return "";
+        }
         public String getServiceCategory() { return serviceCategory; }
+        public List<String> getServiceCategories() { return serviceCategories; }
+        public String getOtherServiceType() { return otherServiceType; }
+        public List<String> getServiceAreas() { return serviceAreas; }
         public boolean isVerified() { return isVerified; }
         public boolean isOnline() { return isOnline; }
         public String getProfileImage() { return profileImage; }

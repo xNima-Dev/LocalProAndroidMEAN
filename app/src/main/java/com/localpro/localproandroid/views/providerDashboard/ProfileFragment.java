@@ -75,10 +75,13 @@ public class ProfileFragment extends Fragment {
         // Email
         tvProfileEmail.setText(email);
 
-        // Category from SharedPreferences
-        String category = prefs.getString("provider_category", null);
-        if (category != null && !category.trim().isEmpty()) {
-            tvProfileCategory.setText("🔧 " + category);
+        // Category from SharedPreferences (supports both new multi-category and legacy single string)
+        String categoriesDisplay = prefs.getString("provider_categories", null);
+        String legacyCategory = prefs.getString("provider_category", null);
+        if (categoriesDisplay != null && !categoriesDisplay.trim().isEmpty()) {
+            tvProfileCategory.setText("🔧 " + categoriesDisplay);
+        } else if (legacyCategory != null && !legacyCategory.trim().isEmpty()) {
+            tvProfileCategory.setText("🔧 " + legacyCategory);
         }
 
         // Phone
@@ -168,6 +171,13 @@ public class ProfileFragment extends Fragment {
                     llVerifiedBadge.setBackgroundResource(R.drawable.gradient_card_amber);
                 }
                 
+                // Update Service Categories safely (supports old single string and new list)
+                String displayCategory = profile.getDisplayCategory();
+                if (displayCategory != null && !displayCategory.trim().isEmpty()) {
+                    tvProfileCategory.setText("🔧 " + displayCategory);
+                    prefs.edit().putString("provider_categories", displayCategory).apply();
+                }
+
                 // Update Bio / Experience
                 String experienceStr = profile.getExperience();
                 if (experienceStr != null && !experienceStr.trim().isEmpty()) {

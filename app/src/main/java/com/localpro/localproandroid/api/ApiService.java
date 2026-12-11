@@ -58,7 +58,10 @@ public interface ApiService {
             @Part("experience") RequestBody experience,
             @Part("hourlyRate") RequestBody hourlyRate,
             @Part("bio") RequestBody bio,
-            @Part("serviceCategory") RequestBody category
+            @Part("serviceCategory") RequestBody category,
+            @Part("serviceCategories") RequestBody serviceCategories,
+            @Part("otherServiceType") RequestBody otherServiceType,
+            @Part("serviceAreas") RequestBody serviceAreas
     );
 
     @GET("api/auth/profile")
