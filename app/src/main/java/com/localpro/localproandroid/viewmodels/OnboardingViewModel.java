@@ -2,9 +2,7 @@ package com.localpro.localproandroid.viewmodels;
 
 import android.content.ContentResolver;
 import android.content.SharedPreferences;
-import android.database.Cursor;
 import android.net.Uri;
-import android.provider.OpenableColumns;
 import android.util.Log;
 
 import androidx.lifecycle.LiveData;
@@ -14,15 +12,17 @@ import androidx.lifecycle.ViewModel;
 import com.localpro.localproandroid.api.ApiService;
 import com.localpro.localproandroid.api.RetrofitClient;
 import com.localpro.localproandroid.models.OnboardingResponse;
+import com.localpro.localproandroid.utils.ImageUploadHelper;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
@@ -34,6 +34,10 @@ import retrofit2.Response;
 public class OnboardingViewModel extends ViewModel {
 
     private static final String DRAFT_PREFIX = "onboarding_draft_";
+    public static final String ID_TYPE_NIC = "nic";
+    public static final String ID_TYPE_PASSPORT = "passport";
+
+    private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
 
     // Form data fields
     private final MutableLiveData<String> category = new MutableLiveData<>("");
@@ -43,13 +47,16 @@ public class OnboardingViewModel extends ViewModel {
     private final MutableLiveData<String> experience = new MutableLiveData<>("");
     private final MutableLiveData<String> hourlyRate = new MutableLiveData<>("");
     private final MutableLiveData<String> bio = new MutableLiveData<>("");
+    private final MutableLiveData<String> idType = new MutableLiveData<>(ID_TYPE_NIC);
     private final MutableLiveData<Uri> idImageUri = new MutableLiveData<>();
+    private final MutableLiveData<Uri> idBackImageUri = new MutableLiveData<>();
     private final MutableLiveData<Uri> certificateImageUri = new MutableLiveData<>();
 
     private boolean draftLoaded = false;
 
     // UI State fields
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
+    private final MutableLiveData<Integer> uploadProgress = new MutableLiveData<>(0);
     private final MutableLiveData<String> errorMessage = new MutableLiveData<>();
     private final MutableLiveData<OnboardingResponse> onboardingResult = new MutableLiveData<>();
 
@@ -61,11 +68,14 @@ public class OnboardingViewModel extends ViewModel {
     public MutableLiveData<String> getExperience() { return experience; }
     public MutableLiveData<String> getHourlyRate() { return hourlyRate; }
     public MutableLiveData<String> getBio() { return bio; }
+    public MutableLiveData<String> getIdType() { return idType; }
     public MutableLiveData<Uri> getIdImageUri() { return idImageUri; }
+    public MutableLiveData<Uri> getIdBackImageUri() { return idBackImageUri; }
     public MutableLiveData<Uri> getCertificateImageUri() { return certificateImageUri; }
 
     // Getters for UI State
     public LiveData<Boolean> getIsLoading() { return isLoading; }
+    public LiveData<Integer> getUploadProgress() { return uploadProgress; }
     public LiveData<String> getErrorMessage() { return errorMessage; }
     public LiveData<OnboardingResponse> getOnboardingResult() { return onboardingResult; }
 
@@ -89,7 +99,13 @@ public class OnboardingViewModel extends ViewModel {
     public void setExperience(String value) { experience.setValue(value); }
     public void setHourlyRate(String value) { hourlyRate.setValue(value); }
     public void setBio(String value) { bio.setValue(value); }
+
+    public void setIdType(String value) {
+        idType.setValue(ID_TYPE_PASSPORT.equals(value) ? ID_TYPE_PASSPORT : ID_TYPE_NIC);
+    }
+
     public void setIdImageUri(Uri value) { idImageUri.setValue(value); }
+    public void setIdBackImageUri(Uri value) { idBackImageUri.setValue(value); }
     public void setCertificateImageUri(Uri value) { certificateImageUri.setValue(value); }
 
     public void loadDraft(SharedPreferences prefs, String userId) {
@@ -123,6 +139,8 @@ public class OnboardingViewModel extends ViewModel {
         if (!savedBio.isEmpty()) {
             bio.setValue(savedBio);
         }
+        String savedIdType = prefs.getString(prefix + "id_type", ID_TYPE_NIC);
+        setIdType(savedIdType);
     }
 
     public void saveDraft(SharedPreferences prefs, String userId) {
@@ -137,6 +155,7 @@ public class OnboardingViewModel extends ViewModel {
                 .putString(prefix + "experience", safeTrim(experience.getValue()))
                 .putString(prefix + "hourly_rate", safeTrim(hourlyRate.getValue()))
                 .putString(prefix + "bio", safeTrim(bio.getValue()))
+                .putString(prefix + "id_type", idType.getValue() != null ? idType.getValue() : ID_TYPE_NIC)
                 .apply();
     }
 
@@ -152,6 +171,7 @@ public class OnboardingViewModel extends ViewModel {
                 .remove(prefix + "experience")
                 .remove(prefix + "hourly_rate")
                 .remove(prefix + "bio")
+                .remove(prefix + "id_type")
                 .apply();
     }
 
@@ -194,127 +214,150 @@ public class OnboardingViewModel extends ViewModel {
             return;
         }
 
-        isLoading.setValue(true);
-        errorMessage.setValue(null);
+        final String currentIdType = ID_TYPE_PASSPORT.equals(idType.getValue()) ? ID_TYPE_PASSPORT : ID_TYPE_NIC;
+        final Uri frontUri = idImageUri.getValue();
+        final Uri backUri = ID_TYPE_NIC.equals(currentIdType) ? idBackImageUri.getValue() : null;
+        final Uri certUri = certificateImageUri.getValue();
 
-        String bearerToken = authToken.startsWith("Bearer ") ? authToken : "Bearer " + authToken;
-
-        List<String> cats = selectedCategories.getValue();
-        String legacyCat = (cats != null && !cats.isEmpty()) ? cats.get(0) : safeTrim(category.getValue());
-        String catsJson = listToJsonArray(cats);
-        String areasJson = listToJsonArray(selectedAreas.getValue());
-
-        // Prepare RequestBodies for text fields
-        RequestBody expBody = RequestBody.create(MediaType.parse("text/plain"), safeTrim(experience.getValue()));
-        RequestBody rateBody = RequestBody.create(MediaType.parse("text/plain"), safeTrim(hourlyRate.getValue()));
-        RequestBody bioBody = RequestBody.create(MediaType.parse("text/plain"), safeTrim(bio.getValue()));
-        RequestBody categoryBody = RequestBody.create(MediaType.parse("text/plain"), legacyCat);
-        RequestBody categoriesBody = RequestBody.create(MediaType.parse("text/plain"), catsJson);
-        RequestBody otherBody = RequestBody.create(MediaType.parse("text/plain"), safeTrim(otherServiceType.getValue()));
-        RequestBody areasBody = RequestBody.create(MediaType.parse("text/plain"), areasJson);
-
-        // Prepare Multipart parts for images
-        MultipartBody.Part idFilePart = prepareFilePart(contentResolver, cacheDir, "idImage", idImageUri.getValue());
-        if (idFilePart == null) {
-            isLoading.setValue(false);
-            errorMessage.setValue("Failed to process Government ID Image.");
+        if (frontUri == null) {
+            errorMessage.setValue(ID_TYPE_PASSPORT.equals(currentIdType)
+                    ? "Please upload your Passport front photo."
+                    : "Please upload your NIC front photo.");
+            return;
+        }
+        if (ID_TYPE_NIC.equals(currentIdType) && backUri == null) {
+            errorMessage.setValue("Please upload your NIC back photo.");
             return;
         }
 
-        MultipartBody.Part certFilePart = null;
-        if (certificateImageUri.getValue() != null) {
-            certFilePart = prepareFilePart(contentResolver, cacheDir, "certificateImage", certificateImageUri.getValue());
-        }
+        isLoading.setValue(true);
+        uploadProgress.setValue(0);
+        errorMessage.setValue(null);
 
-        ApiService apiService = RetrofitClient.getApiService();
-        apiService.completeOnboarding(
-                        bearerToken,
-                        idFilePart,
-                        certFilePart,
-                        expBody,
-                        rateBody,
-                        bioBody,
-                        categoryBody,
-                        categoriesBody,
-                        otherBody,
-                        areasBody
-                )
-                .enqueue(new Callback<OnboardingResponse>() {
-                    @Override
-                    public void onResponse(Call<OnboardingResponse> call, Response<OnboardingResponse> response) {
-                        isLoading.setValue(false);
-                        if (response.isSuccessful() && response.body() != null) {
-                            onboardingResult.setValue(response.body());
-                        } else {
-                            try {
-                                if (response.errorBody() != null) {
-                                    JSONObject jObjError = new JSONObject(response.errorBody().string());
-                                    String msg = jObjError.optString("message", "");
-                                    if (msg.isEmpty()) {
-                                        msg = jObjError.optString("error", "Submission failed. Please try again.");
-                                    }
-                                    errorMessage.setValue(msg);
+        final String bearerToken = authToken.startsWith("Bearer ") ? authToken : "Bearer " + authToken;
+        final List<String> cats = selectedCategories.getValue();
+        final String legacyCat = (cats != null && !cats.isEmpty()) ? cats.get(0) : safeTrim(category.getValue());
+        final String catsJson = listToJsonArray(cats);
+        final String areasJson = listToJsonArray(selectedAreas.getValue());
+        final String expVal = safeTrim(experience.getValue());
+        final String rateVal = safeTrim(hourlyRate.getValue());
+        final String bioVal = safeTrim(bio.getValue());
+        final String otherVal = safeTrim(otherServiceType.getValue());
+
+        ioExecutor.execute(() -> {
+            try {
+                ImageUploadHelper.PreparedImage frontImg = prepareCompressedImage(contentResolver, cacheDir, "id_front", frontUri);
+                ImageUploadHelper.PreparedImage backImg = backUri != null
+                        ? prepareCompressedImage(contentResolver, cacheDir, "id_back", backUri)
+                        : null;
+                ImageUploadHelper.PreparedImage certImg = certUri != null
+                        ? prepareCompressedImage(contentResolver, cacheDir, "certificate", certUri)
+                        : null;
+
+                long totalBytes = frontImg.file.length()
+                        + (backImg != null ? backImg.file.length() : 0L)
+                        + (certImg != null ? certImg.file.length() : 0L);
+                final long safeTotal = Math.max(1L, totalBytes);
+                final AtomicLong writtenBytes = new AtomicLong(0L);
+
+                ImageUploadHelper.ByteProgressListener progressListener = delta -> {
+                    long current = writtenBytes.addAndGet(delta);
+                    int pct = (int) Math.min(100L, Math.round((current * 100.0) / safeTotal));
+                    uploadProgress.postValue(pct);
+                };
+
+                MultipartBody.Part idFrontPart = buildCountingPart("idImage", frontImg, progressListener);
+                MultipartBody.Part idBackPart = backImg != null ? buildCountingPart("idBackImage", backImg, progressListener) : null;
+                MultipartBody.Part certPart = certImg != null ? buildCountingPart("certificateImage", certImg, progressListener) : null;
+
+                RequestBody idTypeBody = RequestBody.create(MediaType.parse("text/plain"), currentIdType);
+                RequestBody expBody = RequestBody.create(MediaType.parse("text/plain"), expVal);
+                RequestBody rateBody = RequestBody.create(MediaType.parse("text/plain"), rateVal);
+                RequestBody bioBody = RequestBody.create(MediaType.parse("text/plain"), bioVal);
+                RequestBody categoryBody = RequestBody.create(MediaType.parse("text/plain"), legacyCat);
+                RequestBody categoriesBody = RequestBody.create(MediaType.parse("text/plain"), catsJson);
+                RequestBody otherBody = RequestBody.create(MediaType.parse("text/plain"), otherVal);
+                RequestBody areasBody = RequestBody.create(MediaType.parse("text/plain"), areasJson);
+
+                ApiService apiService = RetrofitClient.getApiService();
+                apiService.completeOnboarding(
+                                bearerToken,
+                                idFrontPart,
+                                idBackPart,
+                                certPart,
+                                idTypeBody,
+                                expBody,
+                                rateBody,
+                                bioBody,
+                                categoryBody,
+                                categoriesBody,
+                                otherBody,
+                                areasBody
+                        )
+                        .enqueue(new Callback<OnboardingResponse>() {
+                            @Override
+                            public void onResponse(Call<OnboardingResponse> call, Response<OnboardingResponse> response) {
+                                isLoading.postValue(false);
+                                if (response.isSuccessful() && response.body() != null) {
+                                    uploadProgress.postValue(100);
+                                    onboardingResult.postValue(response.body());
                                 } else {
-                                    errorMessage.setValue("Submission failed. Please try again.");
+                                    try {
+                                        if (response.errorBody() != null) {
+                                            JSONObject jObjError = new JSONObject(response.errorBody().string());
+                                            String msg = jObjError.optString("message", "");
+                                            if (msg.isEmpty()) {
+                                                msg = jObjError.optString("error", "Submission failed. Please try again.");
+                                            }
+                                            errorMessage.postValue(msg);
+                                        } else {
+                                            errorMessage.postValue("Submission failed. Please try again.");
+                                        }
+                                    } catch (Exception e) {
+                                        errorMessage.postValue(e.getMessage());
+                                    }
                                 }
-                            } catch (Exception e) {
-                                errorMessage.setValue(e.getMessage());
                             }
-                        }
-                    }
 
-                    @Override
-                    public void onFailure(Call<OnboardingResponse> call, Throwable t) {
-                        isLoading.setValue(false);
-                        errorMessage.setValue("Network Error: " + t.getMessage());
-                    }
-                });
+                            @Override
+                            public void onFailure(Call<OnboardingResponse> call, Throwable t) {
+                                isLoading.postValue(false);
+                                errorMessage.postValue("Network Error: " + t.getMessage());
+                            }
+                        });
+            } catch (Exception e) {
+                Log.e("OnboardingVM", "Error preparing onboarding upload: " + e.getMessage(), e);
+                isLoading.postValue(false);
+                errorMessage.postValue(e.getMessage() != null ? e.getMessage() : "Failed to process ID images.");
+            }
+        });
     }
 
-    private MultipartBody.Part prepareFilePart(ContentResolver contentResolver, File cacheDir, String partName, Uri fileUri) {
-        if (fileUri == null) return null;
-        try {
-            String fileName = null;
-            Cursor returnCursor = contentResolver.query(fileUri, null, null, null, null);
-            if (returnCursor != null) {
-                int nameIndex = returnCursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                if (nameIndex != -1 && returnCursor.moveToFirst()) {
-                    fileName = returnCursor.getString(nameIndex);
-                }
-                returnCursor.close();
+    private ImageUploadHelper.PreparedImage prepareCompressedImage(ContentResolver resolver,
+                                                                   File cacheDir,
+                                                                   String prefix,
+                                                                   Uri uri) throws Exception {
+        if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
+            File existing = new File(uri.getPath());
+            if (existing.exists() && existing.length() > 0 && existing.length() <= 5L * 1024L * 1024L) {
+                String mime = existing.getName().toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg";
+                return new ImageUploadHelper.PreparedImage(existing, mime);
             }
-
-            if (fileName == null) {
-                fileName = fileUri.getLastPathSegment();
-            }
-            if (fileName == null) {
-                fileName = "upload_image.jpg";
-            }
-
-            File file = new File(cacheDir, fileName);
-            InputStream inputStream = contentResolver.openInputStream(fileUri);
-            if (inputStream == null) return null;
-
-            FileOutputStream outputStream = new FileOutputStream(file);
-            byte[] buffer = new byte[1024];
-            int read;
-            while ((read = inputStream.read(buffer)) != -1) {
-                outputStream.write(buffer, 0, read);
-            }
-            outputStream.flush();
-            outputStream.close();
-            inputStream.close();
-
-            String fileType = contentResolver.getType(fileUri);
-            if (fileType == null) {
-                fileType = "image/*";
-            }
-
-            RequestBody requestFile = RequestBody.create(MediaType.parse(fileType), file);
-            return MultipartBody.Part.createFormData(partName, file.getName(), requestFile);
-        } catch (Exception e) {
-            Log.e("OnboardingVM", "Error preparing file: " + e.getMessage(), e);
-            return null;
         }
+        return ImageUploadHelper.validateAndCompress(resolver, cacheDir, prefix, uri);
+    }
+
+    private MultipartBody.Part buildCountingPart(String partName,
+                                                 ImageUploadHelper.PreparedImage prepared,
+                                                 ImageUploadHelper.ByteProgressListener listener) {
+        RequestBody rawBody = RequestBody.create(MediaType.parse(prepared.mimeType), prepared.file);
+        RequestBody countingBody = new ImageUploadHelper.CountingRequestBody(rawBody, listener);
+        return MultipartBody.Part.createFormData(partName, prepared.file.getName(), countingBody);
+    }
+
+    @Override
+    protected void onCleared() {
+        super.onCleared();
+        ioExecutor.shutdownNow();
     }
 }

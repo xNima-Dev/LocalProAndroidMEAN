@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scrollStep3"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#0F172A"
@@ -42,16 +43,90 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Upload a clear photo of your Government ID and optional certifications to complete the verification process."
+            android:text="Upload clear JPG or PNG photos (max 5 MB). Choose NIC (front and back) or Passport (front only)."
             android:textColor="#94A3B8"
             android:textSize="14sp" />
 
+        <!-- ID Type Selector -->
         <TextView
-            android:id="@+id/tvIdLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="Government ID / Passport (Required)"
+            android:layout_marginTop="20dp"
+            android:text="Document Type"
+            android:textColor="#CBD5E1"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardIdTypeNic"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:contentDescription="National ID, front and back required"
+                android:focusable="true"
+                app:cardBackgroundColor="#1E293B"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#00D2FF"
+                app:strokeWidth="2dp">
+
+                <TextView
+                    android:id="@+id/tvIdTypeNic"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:minHeight="46dp"
+                    android:padding="10dp"
+                    android:text="National ID (NIC)"
+                    android:textColor="#00D2FF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardIdTypePassport"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:contentDescription="Passport, front page only"
+                android:focusable="true"
+                app:cardBackgroundColor="#1E293B"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#475569"
+                app:strokeWidth="1.5dp">
+
+                <TextView
+                    android:id="@+id/tvIdTypePassport"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:minHeight="46dp"
+                    android:padding="10dp"
+                    android:text="Passport"
+                    android:textColor="#CBD5E1"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- Front ID Section -->
+        <TextView
+            android:id="@+id/tvIdFrontLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="NIC Front Photo (Required)"
             android:textColor="#CBD5E1"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -63,7 +138,7 @@
             android:layout_marginTop="8dp"
             android:backgroundTint="#1E293B"
             android:minHeight="52dp"
-            android:text="Upload NIC / Passport Photo"
+            android:text="Upload NIC Front Photo"
             android:textAllCaps="false"
             android:textColor="#00D2FF"
             app:cornerRadius="12dp"
@@ -73,26 +148,174 @@
             app:strokeColor="#334155"
             app:strokeWidth="1dp" />
 
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardIdPreview"
+        <LinearLayout
+            android:id="@+id/layoutIdFrontPreview"
             android:layout_width="match_parent"
-            android:layout_height="160dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:visibility="gone"
-            app:cardBackgroundColor="#1E293B"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="0dp"
-            app:strokeColor="#334155"
-            app:strokeWidth="1dp">
+            android:orientation="vertical"
+            android:visibility="gone">
 
-            <ImageView
-                android:id="@+id/ivIdPreview"
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardIdPreview"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:contentDescription="Selected ID photo preview"
-                android:scaleType="centerCrop" />
-        </com.google.android.material.card.MaterialCardView>
+                android:layout_height="160dp"
+                app:cardBackgroundColor="#1E293B"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#334155"
+                app:strokeWidth="1dp">
 
+                <ImageView
+                    android:id="@+id/ivIdPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Front ID photo preview"
+                    android:scaleType="centerCrop" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnReplaceId"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#1E293B"
+                    android:minHeight="42dp"
+                    android:text="Replace"
+                    android:textAllCaps="false"
+                    android:textColor="#00D2FF"
+                    android:textSize="13sp"
+                    app:cornerRadius="10dp"
+                    app:strokeColor="#334155"
+                    app:strokeWidth="1dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRemoveId"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#2D1B2E"
+                    android:minHeight="42dp"
+                    android:text="Remove"
+                    android:textAllCaps="false"
+                    android:textColor="#EF4444"
+                    android:textSize="13sp"
+                    app:cornerRadius="10dp"
+                    app:strokeColor="#EF4444"
+                    app:strokeWidth="1dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Back ID Section (NIC only) -->
+        <LinearLayout
+            android:id="@+id/layoutIdBackSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvIdBackLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="NIC Back Photo (Required)"
+                android:textColor="#CBD5E1"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUploadIdBack"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#1E293B"
+                android:minHeight="52dp"
+                android:text="Upload NIC Back Photo"
+                android:textAllCaps="false"
+                android:textColor="#00D2FF"
+                app:cornerRadius="12dp"
+                app:icon="@drawable/ic_upload_photo"
+                app:iconGravity="textStart"
+                app:iconTint="#00D2FF"
+                app:strokeColor="#334155"
+                app:strokeWidth="1dp" />
+
+            <LinearLayout
+                android:id="@+id/layoutIdBackPreview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardIdBackPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="160dp"
+                    app:cardBackgroundColor="#1E293B"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#334155"
+                    app:strokeWidth="1dp">
+
+                    <ImageView
+                        android:id="@+id/ivIdBackPreview"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="Back ID photo preview"
+                        android:scaleType="centerCrop" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnReplaceIdBack"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#1E293B"
+                        android:minHeight="42dp"
+                        android:text="Replace"
+                        android:textAllCaps="false"
+                        android:textColor="#00D2FF"
+                        android:textSize="13sp"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="#334155"
+                        app:strokeWidth="1dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRemoveIdBack"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#2D1B2E"
+                        android:minHeight="42dp"
+                        android:text="Remove"
+                        android:textAllCaps="false"
+                        android:textColor="#EF4444"
+                        android:textSize="13sp"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="#EF4444"
+                        app:strokeWidth="1dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Certifications (Optional) -->
         <TextView
             android:id="@+id/tvCertLabel"
             android:layout_width="wrap_content"
@@ -120,24 +343,176 @@
             app:strokeColor="#334155"
             app:strokeWidth="1dp" />
 
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardCertificatePreview"
+        <LinearLayout
+            android:id="@+id/layoutCertificatePreview"
             android:layout_width="match_parent"
-            android:layout_height="160dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:visibility="gone"
-            app:cardBackgroundColor="#1E293B"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardCertificatePreview"
+                android:layout_width="match_parent"
+                android:layout_height="160dp"
+                app:cardBackgroundColor="#1E293B"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#334155"
+                app:strokeWidth="1dp">
+
+                <ImageView
+                    android:id="@+id/ivCertificatePreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Selected certificate photo preview"
+                    android:scaleType="centerCrop" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnReplaceCertificate"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#1E293B"
+                    android:minHeight="42dp"
+                    android:text="Replace"
+                    android:textAllCaps="false"
+                    android:textColor="#00D2FF"
+                    android:textSize="13sp"
+                    app:cornerRadius="10dp"
+                    app:strokeColor="#334155"
+                    app:strokeWidth="1dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRemoveCertificate"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#2D1B2E"
+                    android:minHeight="42dp"
+                    android:text="Remove"
+                    android:textAllCaps="false"
+                    android:textColor="#EF4444"
+                    android:textSize="13sp"
+                    app:cornerRadius="10dp"
+                    app:strokeColor="#EF4444"
+                    app:strokeWidth="1dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Privacy Note -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            app:cardBackgroundColor="#141E32"
             app:cardCornerRadius="12dp"
             app:cardElevation="0dp"
-            app:strokeColor="#334155"
+            app:strokeColor="#2A3A5C"
             app:strokeWidth="1dp">
 
-            <ImageView
-                android:id="@+id/ivCertificatePreview"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:contentDescription="Selected certificate photo preview"
-                android:scaleType="centerCrop" />
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="12dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_verified_shield"
+                    app:tint="#00D2FF" />
+
+                <TextView
+                    android:id="@+id/tvPrivacyNote"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="Your ID is used only for verification and is stored securely."
+                    android:textColor="#CBD5E1"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Compression Status -->
+        <LinearLayout
+            android:id="@+id/layoutProcessingImage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ProgressBar
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:indeterminateTint="#00D2FF" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="Compressing photo for upload..."
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- Inline Error + Retry Banner -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardUploadError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="#2D1B2E"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeColor="#EF4444"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="12dp">
+
+                <TextView
+                    android:id="@+id/tvUploadError"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Upload failed. Please try again."
+                    android:textColor="#FCA5A5"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRetrySubmit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:backgroundTint="#EF4444"
+                    android:minHeight="38dp"
+                    android:text="Retry"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="8dp" />
+            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <Space
@@ -149,7 +524,7 @@
             android:id="@+id/btnSubmitOnboarding"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
+            android:layout_marginTop="24dp"
             android:backgroundTint="#00D2FF"
             android:minHeight="54dp"
             android:text="SUBMIT FOR VERIFICATION"

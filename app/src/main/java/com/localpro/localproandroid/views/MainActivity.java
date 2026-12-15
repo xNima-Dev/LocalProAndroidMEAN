@@ -42,7 +42,12 @@ public class MainActivity extends AppCompatActivity {
                     intent = new Intent(MainActivity.this, ProviderOnboardingActivity.class);
                     intent.putExtra("USER_ID", savedUserId);
                 } else {
-                    intent = new Intent(MainActivity.this, ProviderDashboardActivity.class);
+                    String verificationStatus = sharedPreferences.getString("verification_status_" + savedUserId, "PENDING");
+                    if ("APPROVED".equalsIgnoreCase(verificationStatus)) {
+                        intent = new Intent(MainActivity.this, ProviderDashboardActivity.class);
+                    } else {
+                        intent = new Intent(MainActivity.this, VerificationPendingActivity.class);
+                    }
                 }
             } else {
                 intent = new Intent(MainActivity.this, CustomerDashboardActivity.class);
@@ -121,6 +126,11 @@ public class MainActivity extends AppCompatActivity {
                     isOnboardedFromServer = authResponse.getUser().getProviderProfile() != null;
                     if (isOnboardedFromServer) {
                         editor.putBoolean("is_onboarded_" + userId, true);
+                        String verificationStatus = authResponse.getUser().getProviderProfile().getVerificationStatus();
+                        editor.putString(
+                                "verification_status_" + userId,
+                                verificationStatus != null ? verificationStatus : "PENDING"
+                        );
                         String displayCats = authResponse.getUser().getProviderProfile().getDisplayCategory();
                         if (displayCats != null && !displayCats.trim().isEmpty()) {
                             editor.putString("provider_categories", displayCats);
@@ -142,7 +152,17 @@ public class MainActivity extends AppCompatActivity {
                         intent = new Intent(MainActivity.this, ProviderOnboardingActivity.class);
                         intent.putExtra("USER_ID", userId);
                     } else {
-                        intent = new Intent(MainActivity.this, ProviderDashboardActivity.class);
+                        String serverStatus = authResponse.getUser().getProviderProfile() != null
+                                ? authResponse.getUser().getProviderProfile().getVerificationStatus()
+                                : null;
+                        String verificationStatus = serverStatus != null
+                                ? serverStatus
+                                : sharedPreferences.getString("verification_status_" + userId, "PENDING");
+                        if ("APPROVED".equalsIgnoreCase(verificationStatus)) {
+                            intent = new Intent(MainActivity.this, ProviderDashboardActivity.class);
+                        } else {
+                            intent = new Intent(MainActivity.this, VerificationPendingActivity.class);
+                        }
                     }
                 } else {
                     intent = new Intent(MainActivity.this, CustomerDashboardActivity.class);

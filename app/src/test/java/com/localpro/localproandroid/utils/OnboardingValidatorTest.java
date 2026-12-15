@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.Collections;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -69,5 +70,29 @@ public class OnboardingValidatorTest {
                 Arrays.asList("plumbing", "other"), "plumbing", "Roof Repair"));
         assertEquals("", OnboardingValidator.formatCategoriesForDisplay(
                 Collections.emptyList(), "none", ""));
+    }
+
+    @Test
+    public void documentValidation_acceptsOnlyJpgOrPngWithin5Mb() {
+        assertTrue(OnboardingValidator.isSupportedDocumentMimeType("image/jpeg"));
+        assertTrue(OnboardingValidator.isSupportedDocumentMimeType("image/jpg"));
+        assertTrue(OnboardingValidator.isSupportedDocumentMimeType("image/png"));
+        assertTrue(OnboardingValidator.isSupportedDocumentMimeType(" IMAGE/PNG "));
+        assertFalse(OnboardingValidator.isSupportedDocumentMimeType("application/pdf"));
+        assertFalse(OnboardingValidator.isSupportedDocumentMimeType("image/webp"));
+        assertFalse(OnboardingValidator.isSupportedDocumentMimeType(null));
+
+        assertTrue(OnboardingValidator.isSupportedDocumentExtension("nic_front.jpg"));
+        assertTrue(OnboardingValidator.isSupportedDocumentExtension("nic_back.JPEG"));
+        assertTrue(OnboardingValidator.isSupportedDocumentExtension("cert.png"));
+        assertFalse(OnboardingValidator.isSupportedDocumentExtension("doc.pdf"));
+        assertFalse(OnboardingValidator.isSupportedDocumentExtension("photo.webp"));
+        assertFalse(OnboardingValidator.isSupportedDocumentExtension(null));
+
+        assertTrue(OnboardingValidator.isWithinMaxFileSize(1024));
+        assertTrue(OnboardingValidator.isWithinMaxFileSize(OnboardingValidator.MAX_DOCUMENT_BYTES));
+        assertFalse(OnboardingValidator.isWithinMaxFileSize(0));
+        assertFalse(OnboardingValidator.isWithinMaxFileSize(-1));
+        assertFalse(OnboardingValidator.isWithinMaxFileSize(OnboardingValidator.MAX_DOCUMENT_BYTES + 1));
     }
 }

@@ -17,6 +17,7 @@ public final class OnboardingValidator {
     public static final int BIO_MAX_LENGTH = 500;
     public static final int OTHER_MIN_LENGTH = 2;
     public static final int OTHER_MAX_LENGTH = 50;
+    public static final long MAX_DOCUMENT_BYTES = 5L * 1024L * 1024L;
 
     public static final List<String> SRI_LANKAN_DISTRICTS = Collections.unmodifiableList(Arrays.asList(
             "Ampara", "Anuradhapura", "Badulla", "Batticaloa", "Colombo",
@@ -135,5 +136,27 @@ public final class OnboardingValidator {
             }
         }
         return sb.toString();
+    }
+
+    public static boolean isSupportedDocumentMimeType(String mimeType) {
+        if (mimeType == null) {
+            return false;
+        }
+        String normalized = mimeType.trim().toLowerCase();
+        return "image/jpeg".equals(normalized)
+                || "image/jpg".equals(normalized)
+                || "image/png".equals(normalized);
+    }
+
+    public static boolean isSupportedDocumentExtension(String fileName) {
+        if (fileName == null) {
+            return false;
+        }
+        String lower = fileName.trim().toLowerCase();
+        return lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png");
+    }
+
+    public static boolean isWithinMaxFileSize(long sizeBytes) {
+        return sizeBytes > 0 && sizeBytes <= MAX_DOCUMENT_BYTES;
     }
 }

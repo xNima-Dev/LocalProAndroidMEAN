@@ -54,7 +54,9 @@ public interface ApiService {
     Call<OnboardingResponse> completeOnboarding(
             @Header("Authorization") String token,
             @Part MultipartBody.Part idImage,
+            @Part MultipartBody.Part idBackImage,
             @Part MultipartBody.Part certificateImage,
+            @Part("idType") RequestBody idType,
             @Part("experience") RequestBody experience,
             @Part("hourlyRate") RequestBody hourlyRate,
             @Part("bio") RequestBody bio,

@@ -24,6 +24,8 @@ public class ProviderOnboardingActivity extends AppCompatActivity {
     private TextView tvStepIndicator;
     private ProgressBar pbSteps;
     private View layoutLoading;
+    private ProgressBar pbUploadProgress;
+    private TextView tvUploadStatus;
 
     private OnboardingViewModel viewModel;
     private String userId;
@@ -65,6 +67,8 @@ public class ProviderOnboardingActivity extends AppCompatActivity {
         tvStepIndicator = findViewById(R.id.tvStepIndicator);
         pbSteps = findViewById(R.id.pbSteps);
         layoutLoading = findViewById(R.id.layoutLoading);
+        pbUploadProgress = findViewById(R.id.pbUploadProgress);
+        tvUploadStatus = findViewById(R.id.tvUploadStatus);
 
         // Initialize Shared ViewModel scoped to this Activity and load any saved draft
         viewModel = new ViewModelProvider(this).get(OnboardingViewModel.class);
@@ -81,6 +85,22 @@ public class ProviderOnboardingActivity extends AppCompatActivity {
         viewModel.getIsLoading().observe(this, isLoading -> {
             if (isLoading != null) {
                 layoutLoading.setVisibility(isLoading ? View.VISIBLE : View.GONE);
+                if (!isLoading && pbUploadProgress != null && tvUploadStatus != null) {
+                    pbUploadProgress.setProgress(0);
+                    tvUploadStatus.setText("Preparing upload...");
+                }
+            }
+        });
+
+        // Observe upload progress
+        viewModel.getUploadProgress().observe(this, progress -> {
+            if (progress != null && pbUploadProgress != null && tvUploadStatus != null) {
+                pbUploadProgress.setProgress(progress);
+                if (progress < 100) {
+                    tvUploadStatus.setText("Uploading documents... " + progress + "%");
+                } else {
+                    tvUploadStatus.setText("Finalizing submission...");
+                }
             }
         });
 
@@ -101,6 +121,7 @@ public class ProviderOnboardingActivity extends AppCompatActivity {
                 String savedUserId = sharedPrefs.getString("user_id", userId != null ? userId : "");
                 SharedPreferences.Editor editor = sharedPrefs.edit();
                 editor.putBoolean("is_onboarded_" + savedUserId, true);
+                editor.putString("verification_status_" + savedUserId, "PENDING");
 
                 // Cache categories and bio so Profile screen can display them
                 String cat = viewModel.getCategory().getValue();
@@ -124,8 +145,8 @@ public class ProviderOnboardingActivity extends AppCompatActivity {
                 // Clear onboarding draft after successful submit
                 viewModel.clearDraft(sharedPrefs, userId);
 
-                // Navigate to dashboard
-                Intent intent = new Intent(this, ProviderDashboardActivity.class);
+                // Navigate to Verification Pending screen until admin approves
+                Intent intent = new Intent(this, VerificationPendingActivity.class);
                 startActivity(intent);
                 finish();
             }
