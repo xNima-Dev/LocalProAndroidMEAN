@@ -95,4 +95,25 @@ public class OnboardingValidatorTest {
         assertFalse(OnboardingValidator.isWithinMaxFileSize(-1));
         assertFalse(OnboardingValidator.isWithinMaxFileSize(OnboardingValidator.MAX_DOCUMENT_BYTES + 1));
     }
+
+    @Test
+    public void experienceStepper_clampsBetween0And50() {
+        assertEquals(0, OnboardingValidator.stepExperience("", -1));
+        assertEquals(1, OnboardingValidator.stepExperience("", 1));
+        assertEquals(0, OnboardingValidator.stepExperience("0", -1));
+        assertEquals(6, OnboardingValidator.stepExperience("5", 1));
+        assertEquals(4, OnboardingValidator.stepExperience("5", -1));
+        assertEquals(50, OnboardingValidator.stepExperience("50", 1));
+        assertEquals(50, OnboardingValidator.parseExperienceValue("99"));
+        assertEquals(0, OnboardingValidator.parseExperienceValue("abc"));
+    }
+
+    @Test
+    public void filterDigitsOnly_stripsNonDigits() {
+        assertEquals("150050", OnboardingValidator.filterDigitsOnly("Rs. 1,500.50abc"));
+        assertEquals("1500", OnboardingValidator.filterDigitsOnly("Rs. 1,500/-"));
+        assertEquals("25", OnboardingValidator.filterDigitsOnly(" 2a5- "));
+        assertEquals("", OnboardingValidator.filterDigitsOnly("abc"));
+        assertEquals("", OnboardingValidator.filterDigitsOnly(null));
+    }
 }

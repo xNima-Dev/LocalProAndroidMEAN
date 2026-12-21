@@ -1,15 +1,26 @@
 package com.localpro.localproandroid.utils;
 
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.InputFilter;
+import android.text.TextWatcher;
+import android.view.View;
+import android.widget.EditText;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
- * Pure-Java validation rules and reference lists for provider onboarding steps.
+ * Pure-Java validation rules, input helpers, and live EditText validation binder for provider onboarding.
  */
 public final class OnboardingValidator {
 
+    public static final long DEBOUNCE_DELAY_MS = 500L;
     public static final int EXPERIENCE_MIN = 0;
     public static final int EXPERIENCE_MAX = 50;
     public static final double HOURLY_RATE_MIN = 300.0;
@@ -158,5 +169,199 @@ public final class OnboardingValidator {
 
     public static boolean isWithinMaxFileSize(long sizeBytes) {
         return sizeBytes > 0 && sizeBytes <= MAX_DOCUMENT_BYTES;
+    }
+
+    /**
+     * Parses experience text cleanly, defaulting to 0 for empty or malformed values.
+     */
+    public static int parseExperienceValue(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return EXPERIENCE_MIN;
+        }
+        try {
+            int parsed = Integer.parseInt(raw.trim());
+            return clampExperience(parsed);
+        } catch (NumberFormatException e) {
+            return EXPERIENCE_MIN;
+        }
+    }
+
+    /**
+     * Applies a stepper delta to experience years and clamps to [EXPERIENCE_MIN, EXPERIENCE_MAX].
+     */
+    public static int stepExperience(String currentRaw, int delta) {
+        int current = (currentRaw == null || currentRaw.trim().isEmpty())
+                ? EXPERIENCE_MIN
+                : parseExperienceValue(currentRaw);
+        return clampExperience(current + delta);
+    }
+
+    public static int clampExperience(int years) {
+        return Math.max(EXPERIENCE_MIN, Math.min(EXPERIENCE_MAX, years));
+    }
+
+    /**
+     * Strips any non-ASCII-digit characters (supports keyboard input and pasted text).
+     */
+    public static String filterDigitsOnly(CharSequence source) {
+        if (source == null || source.length() == 0) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder(source.length());
+        for (int i = 0; i < source.length(); i++) {
+            char c = source.charAt(i);
+            if (c >= '0' && c <= '9') {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Returns an InputFilter that rejects non-digit characters while preserving valid pastes.
+     */
+    public static InputFilter createDigitsOnlyFilter() {
+        return (source, start, end, dest, dstart, dend) -> {
+            StringBuilder clean = null;
+            for (int i = start; i < end; i++) {
+                char c = source.charAt(i);
+                if (c < '0' || c > '9') {
+                    if (clean == null) {
+                        clean = new StringBuilder(end - start);
+                        clean.append(source, start, i);
+                    }
+                } else if (clean != null) {
+                    clean.append(c);
+                }
+            }
+            return clean;
+        };
+    }
+
+    /**
+     * Error evaluator for generic EditText live/blur validation, following EmailValidator's pattern.
+     */
+    public interface FieldErrorProvider {
+        String getError(String value);
+    }
+
+    private static final Map<EditText, FieldAttachment> ATTACHMENTS = new WeakHashMap<>();
+
+    /**
+     * Attaches debounced (500ms), immediate-clear, and blur validation to an EditText.
+     */
+    public static void attachFieldValidation(EditText field, FieldErrorProvider errorProvider) {
+        if (field == null || errorProvider == null) {
+            return;
+        }
+        FieldAttachment existing = ATTACHMENTS.remove(field);
+        if (existing != null) {
+            existing.detach();
+        }
+        FieldAttachment attachment = new FieldAttachment(field, errorProvider);
+        ATTACHMENTS.put(field, attachment);
+        attachment.bind();
+    }
+
+    /**
+     * Cancels pending debounce, validates immediately, sets error, and returns true if valid.
+     */
+    public static boolean validateField(EditText field, FieldErrorProvider errorProvider) {
+        if (field == null || errorProvider == null) {
+            return false;
+        }
+        FieldAttachment attachment = ATTACHMENTS.get(field);
+        if (attachment != null) {
+            attachment.cancelPending();
+        }
+        String text = field.getText() != null ? field.getText().toString() : "";
+        String error = errorProvider.getError(text);
+        field.setError(error);
+        return error == null;
+    }
+
+    private static final class FieldAttachment {
+        private final EditText field;
+        private final FieldErrorProvider errorProvider;
+        private final Handler handler = new Handler(Looper.getMainLooper());
+        private final Runnable validateRunnable;
+        private final TextWatcher textWatcher;
+        private final View.OnFocusChangeListener focusChangeListener;
+        private final View.OnAttachStateChangeListener attachStateChangeListener;
+
+        FieldAttachment(EditText field, FieldErrorProvider errorProvider) {
+            this.field = field;
+            this.errorProvider = errorProvider;
+            this.validateRunnable = () -> {
+                if (field.getVisibility() != View.VISIBLE) {
+                    field.setError(null);
+                    return;
+                }
+                String current = field.getText() != null ? field.getText().toString() : "";
+                field.setError(errorProvider.getError(current));
+            };
+
+            this.textWatcher = new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    cancelPending();
+                    if (field.getVisibility() != View.VISIBLE) {
+                        field.setError(null);
+                        return;
+                    }
+                    String text = s != null ? s.toString() : "";
+                    if (errorProvider.getError(text) == null) {
+                        field.setError(null);
+                    } else {
+                        handler.postDelayed(validateRunnable, DEBOUNCE_DELAY_MS);
+                    }
+                }
+            };
+
+            this.focusChangeListener = (v, hasFocus) -> {
+                if (!hasFocus) {
+                    cancelPending();
+                    if (field.getVisibility() != View.VISIBLE) {
+                        field.setError(null);
+                        return;
+                    }
+                    String current = field.getText() != null ? field.getText().toString() : "";
+                    field.setError(errorProvider.getError(current));
+                }
+            };
+
+            this.attachStateChangeListener = new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {}
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    cancelPending();
+                }
+            };
+        }
+
+        void bind() {
+            field.addTextChangedListener(textWatcher);
+            field.setOnFocusChangeListener(focusChangeListener);
+            field.addOnAttachStateChangeListener(attachStateChangeListener);
+        }
+
+        void detach() {
+            cancelPending();
+            field.removeTextChangedListener(textWatcher);
+            field.setOnFocusChangeListener(null);
+            field.removeOnAttachStateChangeListener(attachStateChangeListener);
+        }
+
+        void cancelPending() {
+            handler.removeCallbacks(validateRunnable);
+        }
     }
 }

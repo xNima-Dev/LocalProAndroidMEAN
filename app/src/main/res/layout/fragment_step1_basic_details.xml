@@ -104,6 +104,15 @@
             android:textSize="12sp"
             android:visibility="gone" />
 
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/cgSelectedCategories"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:visibility="gone"
+            app:chipSpacingHorizontal="8dp"
+            app:chipSpacingVertical="8dp" />
+
         <TextView
             android:id="@+id/tvOtherServiceLabel"
             android:layout_width="wrap_content"
@@ -187,6 +196,15 @@
             android:textSize="12sp"
             android:visibility="gone" />
 
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/cgSelectedAreas"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:visibility="gone"
+            app:chipSpacingHorizontal="8dp"
+            app:chipSpacingVertical="8dp" />
+
         <TextView
             android:id="@+id/tvExperienceLabel"
             android:layout_width="wrap_content"
@@ -197,19 +215,69 @@
             android:textSize="14sp"
             android:textStyle="bold" />
 
-        <EditText
-            android:id="@+id/etExperience"
+        <LinearLayout
+            android:id="@+id/layoutExperienceStepper"
             android:layout_width="match_parent"
-            android:layout_height="54dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:background="@drawable/input_background"
-            android:hint="e.g., 5"
-            android:inputType="number"
-            android:maxLength="2"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#64748B" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnExperienceMinus"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="54dp"
+                android:layout_height="54dp"
+                android:contentDescription="Decrease years of experience"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:padding="0dp"
+                android:text="-"
+                android:textColor="#FFFFFF"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                app:backgroundTint="#1E293B"
+                app:cornerRadius="10dp"
+                app:strokeColor="#334155"
+                app:strokeWidth="1dp" />
+
+            <EditText
+                android:id="@+id/etExperience"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:background="@drawable/input_background"
+                android:gravity="center"
+                android:hint="0 - 50"
+                android:inputType="number"
+                android:maxLength="2"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#64748B"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnExperiencePlus"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="54dp"
+                android:layout_height="54dp"
+                android:contentDescription="Increase years of experience"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:padding="0dp"
+                android:text="+"
+                android:textColor="#00D2FF"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                app:backgroundTint="#1E293B"
+                app:cornerRadius="10dp"
+                app:strokeColor="#334155"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvHourlyRateLabel"
