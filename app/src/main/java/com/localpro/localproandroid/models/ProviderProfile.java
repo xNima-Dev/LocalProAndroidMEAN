@@ -10,6 +10,7 @@ public class ProviderProfile {
     private List<String> serviceCategories;
     private String otherServiceType;
     private List<String> serviceAreas;
+    private List<ServiceCitySelection> serviceCities;
     private String experience;
     private double hourlyRate;
     private String bio;
@@ -32,6 +33,10 @@ public class ProviderProfile {
 
     public List<String> getServiceAreas() {
         return serviceAreas != null ? serviceAreas : Collections.emptyList();
+    }
+
+    public List<ServiceCitySelection> getServiceCities() {
+        return serviceCities != null ? serviceCities : Collections.emptyList();
     }
 
     public String getDisplayCategory() {

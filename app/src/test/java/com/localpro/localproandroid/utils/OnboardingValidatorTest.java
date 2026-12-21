@@ -1,9 +1,12 @@
 package com.localpro.localproandroid.utils;
 
+import com.localpro.localproandroid.models.ServiceCitySelection;
+
 import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -115,5 +118,29 @@ public class OnboardingValidatorTest {
         assertEquals("25", OnboardingValidator.filterDigitsOnly(" 2a5- "));
         assertEquals("", OnboardingValidator.filterDigitsOnly("abc"));
         assertEquals("", OnboardingValidator.filterDigitsOnly(null));
+    }
+
+    @Test
+    public void locationHelper_handlesWholeDistrictAndCitySync() {
+        List<String> districts = Arrays.asList("Nuwara Eliya", "Colombo");
+        List<String> keys = Arrays.asList(
+                SriLankaLocationHelper.encodeWholeDistrictValue("Nuwara Eliya"),
+                SriLankaLocationHelper.encodeCityValue("Colombo", "Maharagama"),
+                SriLankaLocationHelper.encodeCityValue("Colombo", "Dehiwala")
+        );
+
+        List<ServiceCitySelection> parsed = SriLankaLocationHelper.fromOptionValues(districts, keys);
+        assertEquals(2, parsed.size());
+        assertTrue(parsed.get(0).isWholeDistrict());
+        assertEquals(0, parsed.get(0).getCities().size());
+        assertFalse(parsed.get(1).isWholeDistrict());
+        assertEquals(Arrays.asList("Maharagama", "Dehiwala"), parsed.get(1).getCities());
+        assertTrue(SriLankaLocationHelper.hasCompleteCoverage(districts, parsed));
+
+        // Missing coverage for Colombo when removed
+        List<ServiceCitySelection> onlyNuwaraEliya = SriLankaLocationHelper.syncWithDistricts(
+                Collections.singletonList("Nuwara Eliya"), parsed);
+        assertEquals(1, onlyNuwaraEliya.size());
+        assertFalse(SriLankaLocationHelper.hasCompleteCoverage(districts, onlyNuwaraEliya));
     }
 }

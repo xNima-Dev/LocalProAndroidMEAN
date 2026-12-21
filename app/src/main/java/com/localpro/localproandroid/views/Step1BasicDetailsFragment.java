@@ -24,13 +24,17 @@ import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.localpro.localproandroid.R;
+import com.localpro.localproandroid.models.ServiceCitySelection;
 import com.localpro.localproandroid.utils.OnboardingValidator;
 import com.localpro.localproandroid.utils.ServiceCategoryIconHelper;
+import com.localpro.localproandroid.utils.SriLankaLocationHelper;
 import com.localpro.localproandroid.viewmodels.OnboardingViewModel;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 public class Step1BasicDetailsFragment extends Fragment {
 
@@ -42,16 +46,17 @@ public class Step1BasicDetailsFragment extends Fragment {
     private static final float CHIP_ICON_SIZE_DP = 18f;
 
     private ScrollView scrollStep1;
-    private View layoutCategorySelector, layoutAreaSelector;
+    private View layoutCategorySelector, layoutAreaSelector, layoutCitySection, layoutCitySelector;
     private TextView tvSelectedCategories, tvCategoryError, tvOtherServiceLabel;
-    private TextView tvSelectedAreas, tvAreaError;
-    private ChipGroup cgSelectedCategories, cgSelectedAreas;
+    private TextView tvSelectedAreas, tvAreaError, tvSelectedCities, tvCityError;
+    private ChipGroup cgSelectedCategories, cgSelectedAreas, cgSelectedCities;
     private EditText etOtherServiceType, etExperience, etHourlyRate;
     private Button btnExperienceMinus, btnExperiencePlus, btnNext;
 
     private OnboardingViewModel viewModel;
     private final List<String> selectedCategories = new ArrayList<>();
     private final List<String> selectedAreas = new ArrayList<>();
+    private final List<ServiceCitySelection> selectedCities = new ArrayList<>();
     private boolean isRestoring = false;
 
     private final List<String> displayCategories = Arrays.asList(
@@ -107,6 +112,11 @@ public class Step1BasicDetailsFragment extends Fragment {
         tvSelectedAreas = view.findViewById(R.id.tvSelectedAreas);
         tvAreaError = view.findViewById(R.id.tvAreaError);
         cgSelectedAreas = view.findViewById(R.id.cgSelectedAreas);
+        layoutCitySection = view.findViewById(R.id.layoutCitySection);
+        layoutCitySelector = view.findViewById(R.id.layoutCitySelector);
+        tvSelectedCities = view.findViewById(R.id.tvSelectedCities);
+        tvCityError = view.findViewById(R.id.tvCityError);
+        cgSelectedCities = view.findViewById(R.id.cgSelectedCities);
         btnExperienceMinus = view.findViewById(R.id.btnExperienceMinus);
         etExperience = view.findViewById(R.id.etExperience);
         btnExperiencePlus = view.findViewById(R.id.btnExperiencePlus);
@@ -119,6 +129,7 @@ public class Step1BasicDetailsFragment extends Fragment {
 
         layoutCategorySelector.setOnClickListener(v -> showCategorySheet());
         layoutAreaSelector.setOnClickListener(v -> showAreaSheet());
+        layoutCitySelector.setOnClickListener(v -> showCitySheet());
 
         btnExperienceMinus.setOnClickListener(v -> adjustExperience(-1));
         btnExperiencePlus.setOnClickListener(v -> adjustExperience(1));
@@ -196,11 +207,97 @@ public class Step1BasicDetailsFragment extends Fragment {
                     selectedAreas.clear();
                     selectedAreas.addAll(chosen);
                     viewModel.setSelectedAreas(selectedAreas);
+                    syncCitiesWithSelectedAreas();
                     updateAreaSummaryUI();
+                    updateCitySummaryUI();
                     tvAreaError.setVisibility(selectedAreas.isEmpty() ? View.VISIBLE : View.GONE);
+                    tvCityError.setVisibility(View.GONE);
                     saveDraft();
                 }
         );
+    }
+
+    private void showCitySheet() {
+        if (selectedAreas.isEmpty()) {
+            return;
+        }
+        Map<String, List<String>> citiesByDistrict = SriLankaLocationHelper.getCitiesByDistrict(requireContext());
+        List<MultiSelectBottomSheet.OptionItem> options = new ArrayList<>();
+
+        for (String district : selectedAreas) {
+            options.add(MultiSelectBottomSheet.OptionItem.header(district + " District"));
+            options.add(new MultiSelectBottomSheet.OptionItem(
+                    SriLankaLocationHelper.encodeWholeDistrictValue(district),
+                    "Whole district (" + district + ")",
+                    0
+            ));
+            List<String> cities = citiesByDistrict.get(district);
+            if (cities != null) {
+                for (String city : cities) {
+                    options.add(new MultiSelectBottomSheet.OptionItem(
+                            SriLankaLocationHelper.encodeCityValue(district, city),
+                            city + " (" + district + ")",
+                            0
+                    ));
+                }
+            }
+        }
+
+        List<String> initialKeys = SriLankaLocationHelper.toOptionValues(selectedCities);
+        MultiSelectBottomSheet.SelectionChangeRule rule = (toggledItem, nowSelected, workingSelection) -> {
+            if (!nowSelected) {
+                return false;
+            }
+            if (toggledItem.value.startsWith(SriLankaLocationHelper.PREFIX_WHOLE)) {
+                String district = toggledItem.value.substring(SriLankaLocationHelper.PREFIX_WHOLE.length());
+                String cityPrefix = SriLankaLocationHelper.PREFIX_CITY + district + "::";
+                boolean removedAny = false;
+                Iterator<String> it = workingSelection.iterator();
+                while (it.hasNext()) {
+                    if (it.next().startsWith(cityPrefix)) {
+                        it.remove();
+                        removedAny = true;
+                    }
+                }
+                return removedAny;
+            }
+            if (toggledItem.value.startsWith(SriLankaLocationHelper.PREFIX_CITY)) {
+                String remainder = toggledItem.value.substring(SriLankaLocationHelper.PREFIX_CITY.length());
+                int sep = remainder.indexOf("::");
+                if (sep > 0) {
+                    String district = remainder.substring(0, sep);
+                    String wholeKey = SriLankaLocationHelper.encodeWholeDistrictValue(district);
+                    return workingSelection.remove(wholeKey);
+                }
+            }
+            return false;
+        };
+
+        MultiSelectBottomSheet.show(
+                requireContext(),
+                "Select Cities / Towns",
+                "Pick Whole district or specific cities per district",
+                "Search cities or districts...",
+                options,
+                initialKeys,
+                rule,
+                chosenKeys -> {
+                    selectedCities.clear();
+                    selectedCities.addAll(SriLankaLocationHelper.fromOptionValues(selectedAreas, chosenKeys));
+                    viewModel.setSelectedCities(selectedCities);
+                    updateCitySummaryUI();
+                    boolean complete = SriLankaLocationHelper.hasCompleteCoverage(selectedAreas, selectedCities);
+                    tvCityError.setVisibility(complete ? View.GONE : View.VISIBLE);
+                    saveDraft();
+                }
+        );
+    }
+
+    private void syncCitiesWithSelectedAreas() {
+        List<ServiceCitySelection> synced = SriLankaLocationHelper.syncWithDistricts(selectedAreas, selectedCities);
+        selectedCities.clear();
+        selectedCities.addAll(synced);
+        viewModel.setSelectedCities(selectedCities);
     }
 
     private void adjustExperience(int delta) {
@@ -232,6 +329,12 @@ public class Step1BasicDetailsFragment extends Fragment {
             selectedAreas.addAll(savedAreas);
         }
 
+        selectedCities.clear();
+        List<ServiceCitySelection> savedCities = viewModel.getSelectedCities().getValue();
+        if (savedCities != null && !savedCities.isEmpty()) {
+            selectedCities.addAll(SriLankaLocationHelper.syncWithDistricts(selectedAreas, savedCities));
+        }
+
         if (viewModel.getExperience().getValue() != null) {
             etExperience.setText(OnboardingValidator.filterDigitsOnly(viewModel.getExperience().getValue()));
         }
@@ -241,6 +344,7 @@ public class Step1BasicDetailsFragment extends Fragment {
 
         updateCategorySummaryUI();
         updateAreaSummaryUI();
+        updateCitySummaryUI();
         isRestoring = false;
     }
 
@@ -341,12 +445,86 @@ public class Step1BasicDetailsFragment extends Fragment {
             chip.setOnCloseIconClickListener(v -> {
                 selectedAreas.remove(area);
                 viewModel.setSelectedAreas(selectedAreas);
+                syncCitiesWithSelectedAreas();
                 updateAreaSummaryUI();
+                updateCitySummaryUI();
                 tvAreaError.setVisibility(selectedAreas.isEmpty() ? View.VISIBLE : View.GONE);
+                if (selectedAreas.isEmpty()) {
+                    tvCityError.setVisibility(View.GONE);
+                }
                 saveDraft();
             });
             cgSelectedAreas.addView(chip);
         }
+    }
+
+    private void updateCitySummaryUI() {
+        cgSelectedCities.removeAllViews();
+        if (selectedAreas.isEmpty()) {
+            layoutCitySection.setVisibility(View.GONE);
+            tvCityError.setVisibility(View.GONE);
+            return;
+        }
+
+        layoutCitySection.setVisibility(View.VISIBLE);
+        if (selectedCities.isEmpty()) {
+            tvSelectedCities.setText("Tap to select cities or Whole district");
+            tvSelectedCities.setTextColor(COLOR_TEXT_HINT);
+            cgSelectedCities.setVisibility(View.GONE);
+            return;
+        }
+
+        int wholeCount = 0;
+        int cityCount = 0;
+        float density = getResources().getDisplayMetrics().density;
+
+        for (ServiceCitySelection item : new ArrayList<>(selectedCities)) {
+            if (item.isWholeDistrict()) {
+                wholeCount++;
+                Chip chip = buildSelectionChip(item.getDistrict() + " (Whole district)", 0, density);
+                chip.setOnCloseIconClickListener(v -> {
+                    selectedCities.remove(item);
+                    viewModel.setSelectedCities(selectedCities);
+                    updateCitySummaryUI();
+                    boolean complete = SriLankaLocationHelper.hasCompleteCoverage(selectedAreas, selectedCities);
+                    tvCityError.setVisibility(complete ? View.GONE : View.VISIBLE);
+                    saveDraft();
+                });
+                cgSelectedCities.addView(chip);
+            } else {
+                for (String city : new ArrayList<>(item.getCities())) {
+                    cityCount++;
+                    Chip chip = buildSelectionChip(city + " (" + item.getDistrict() + ")", 0, density);
+                    chip.setOnCloseIconClickListener(v -> {
+                        List<String> updated = new ArrayList<>(item.getCities());
+                        updated.remove(city);
+                        if (updated.isEmpty()) {
+                            selectedCities.remove(item);
+                        } else {
+                            item.setCities(updated);
+                        }
+                        viewModel.setSelectedCities(selectedCities);
+                        updateCitySummaryUI();
+                        boolean complete = SriLankaLocationHelper.hasCompleteCoverage(selectedAreas, selectedCities);
+                        tvCityError.setVisibility(complete ? View.GONE : View.VISIBLE);
+                        saveDraft();
+                    });
+                    cgSelectedCities.addView(chip);
+                }
+            }
+        }
+
+        StringBuilder summary = new StringBuilder();
+        if (wholeCount > 0) {
+            summary.append(wholeCount).append(wholeCount == 1 ? " whole district" : " whole districts");
+        }
+        if (cityCount > 0) {
+            if (summary.length() > 0) summary.append(", ");
+            summary.append(cityCount).append(cityCount == 1 ? " city" : " cities");
+        }
+        tvSelectedCities.setText(summary.length() > 0 ? summary.toString() + " selected" : "Tap to select cities or Whole district");
+        tvSelectedCities.setTextColor(summary.length() > 0 ? COLOR_TEXT_SELECTED : COLOR_TEXT_HINT);
+        cgSelectedCities.setVisibility(cgSelectedCities.getChildCount() > 0 ? View.VISIBLE : View.GONE);
     }
 
     private Chip buildSelectionChip(String label, int iconResId, float density) {
@@ -388,19 +566,24 @@ public class Step1BasicDetailsFragment extends Fragment {
         boolean isAreasValid = !selectedAreas.isEmpty();
         tvAreaError.setVisibility(isAreasValid ? View.GONE : View.VISIBLE);
 
+        boolean isCitiesValid = isAreasValid
+                && SriLankaLocationHelper.hasCompleteCoverage(selectedAreas, selectedCities);
+        tvCityError.setVisibility(!isAreasValid || isCitiesValid ? View.GONE : View.VISIBLE);
+
         boolean isExpValid = OnboardingValidator.validateField(
                 etExperience, OnboardingValidator::getExperienceError);
 
         boolean isRateValid = OnboardingValidator.validateField(
                 etHourlyRate, OnboardingValidator::getHourlyRateError);
 
-        if (isCatsValid && isOtherValid && isAreasValid && isExpValid && isRateValid) {
+        if (isCatsValid && isOtherValid && isAreasValid && isCitiesValid && isExpValid && isRateValid) {
             return true;
         }
 
         View firstInvalid = !isCatsValid ? layoutCategorySelector
                 : !isOtherValid ? etOtherServiceType
                 : !isAreasValid ? layoutAreaSelector
+                : !isCitiesValid ? layoutCitySelector
                 : !isExpValid ? etExperience
                 : etHourlyRate;
 
@@ -411,7 +594,18 @@ public class Step1BasicDetailsFragment extends Fragment {
     private void scrollToAndFocus(View target) {
         if (target == null) return;
         scrollStep1.post(() -> {
-            int targetY = Math.max(0, target.getTop() - 32);
+            View scrollContent = scrollStep1.getChildCount() > 0 ? scrollStep1.getChildAt(0) : null;
+            int y = 0;
+            View current = target;
+            while (current != null && current != scrollContent) {
+                y += current.getTop();
+                if (current.getParent() instanceof View) {
+                    current = (View) current.getParent();
+                } else {
+                    break;
+                }
+            }
+            int targetY = Math.max(0, y - 32);
             scrollStep1.smoothScrollTo(0, targetY);
             target.requestFocus();
         });

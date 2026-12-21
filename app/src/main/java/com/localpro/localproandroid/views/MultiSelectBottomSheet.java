@@ -3,6 +3,7 @@ package com.localpro.localproandroid.views;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
@@ -34,7 +35,7 @@ import java.util.Set;
 
 /**
  * Reusable dark-themed searchable multi-select bottom sheet with white text,
- * cyan checkboxes, and optional category icons.
+ * cyan checkboxes, optional category icons, and optional section headers.
  */
 public final class MultiSelectBottomSheet {
 
@@ -43,16 +44,30 @@ public final class MultiSelectBottomSheet {
         public final String label;
         @DrawableRes
         public final int iconResId;
+        public final boolean isHeader;
 
         public OptionItem(String value, String label, @DrawableRes int iconResId) {
+            this(value, label, iconResId, false);
+        }
+
+        private OptionItem(String value, String label, @DrawableRes int iconResId, boolean isHeader) {
             this.value = value;
             this.label = label;
             this.iconResId = iconResId;
+            this.isHeader = isHeader;
+        }
+
+        public static OptionItem header(String title) {
+            return new OptionItem("__HEADER__::" + title, title, 0, true);
         }
     }
 
     public interface OnSelectionConfirmedListener {
         void onConfirmed(List<String> selectedValues);
+    }
+
+    public interface SelectionChangeRule {
+        boolean onToggled(OptionItem toggledItem, boolean isNowSelected, Set<String> workingSelection);
     }
 
     private MultiSelectBottomSheet() {}
@@ -63,6 +78,17 @@ public final class MultiSelectBottomSheet {
                             String searchHint,
                             List<OptionItem> items,
                             List<String> initialSelectedValues,
+                            OnSelectionConfirmedListener listener) {
+        show(context, title, subtitle, searchHint, items, initialSelectedValues, null, listener);
+    }
+
+    public static void show(Context context,
+                            String title,
+                            String subtitle,
+                            String searchHint,
+                            List<OptionItem> items,
+                            List<String> initialSelectedValues,
+                            SelectionChangeRule selectionRule,
                             OnSelectionConfirmedListener listener) {
         BottomSheetDialog dialog = new BottomSheetDialog(context);
         View sheetView = LayoutInflater.from(context).inflate(R.layout.dialog_multi_select_sheet, null);
@@ -84,7 +110,7 @@ public final class MultiSelectBottomSheet {
             workingSelection.addAll(initialSelectedValues);
         }
 
-        OptionAdapter adapter = new OptionAdapter(items, workingSelection, tvEmpty);
+        OptionAdapter adapter = new OptionAdapter(items, workingSelection, tvEmpty, selectionRule);
         rvOptions.setLayoutManager(new LinearLayoutManager(context));
         rvOptions.setAdapter(adapter);
 
@@ -104,7 +130,7 @@ public final class MultiSelectBottomSheet {
         btnDone.setOnClickListener(v -> {
             List<String> orderedResult = new ArrayList<>();
             for (OptionItem item : items) {
-                if (workingSelection.contains(item.value)) {
+                if (!item.isHeader && workingSelection.contains(item.value)) {
                     orderedResult.add(item.value);
                 }
             }
@@ -144,12 +170,17 @@ public final class MultiSelectBottomSheet {
         private final List<OptionItem> filteredItems;
         private final Set<String> selectedValues;
         private final TextView tvEmpty;
+        private final SelectionChangeRule selectionRule;
 
-        OptionAdapter(List<OptionItem> items, Set<String> selectedValues, TextView tvEmpty) {
+        OptionAdapter(List<OptionItem> items,
+                      Set<String> selectedValues,
+                      TextView tvEmpty,
+                      SelectionChangeRule selectionRule) {
             this.allItems = new ArrayList<>(items);
             this.filteredItems = new ArrayList<>(items);
             this.selectedValues = selectedValues;
             this.tvEmpty = tvEmpty;
+            this.selectionRule = selectionRule;
             updateEmptyState();
         }
 
@@ -159,8 +190,15 @@ public final class MultiSelectBottomSheet {
             if (q.isEmpty()) {
                 filteredItems.addAll(allItems);
             } else {
+                OptionItem pendingHeader = null;
                 for (OptionItem item : allItems) {
-                    if (item.label.toLowerCase(Locale.ROOT).contains(q)) {
+                    if (item.isHeader) {
+                        pendingHeader = item;
+                    } else if (item.label.toLowerCase(Locale.ROOT).contains(q)) {
+                        if (pendingHeader != null) {
+                            filteredItems.add(pendingHeader);
+                            pendingHeader = null;
+                        }
                         filteredItems.add(item);
                     }
                 }
@@ -171,7 +209,14 @@ public final class MultiSelectBottomSheet {
 
         private void updateEmptyState() {
             if (tvEmpty != null) {
-                tvEmpty.setVisibility(filteredItems.isEmpty() ? View.VISIBLE : View.GONE);
+                boolean hasSelectable = false;
+                for (OptionItem item : filteredItems) {
+                    if (!item.isHeader) {
+                        hasSelectable = true;
+                        break;
+                    }
+                }
+                tvEmpty.setVisibility(hasSelectable ? View.GONE : View.VISIBLE);
             }
         }
 
@@ -186,8 +231,26 @@ public final class MultiSelectBottomSheet {
         @Override
         public void onBindViewHolder(@NonNull OptionViewHolder holder, int position) {
             OptionItem item = filteredItems.get(position);
-            boolean isSelected = selectedValues.contains(item.value);
+            if (item.isHeader) {
+                holder.itemView.setBackgroundColor(Color.TRANSPARENT);
+                holder.itemView.setClickable(false);
+                holder.itemView.setOnClickListener(null);
+                holder.ivIcon.setVisibility(View.GONE);
+                holder.cbSelected.setVisibility(View.GONE);
+                holder.tvLabel.setText(item.label);
+                holder.tvLabel.setTextColor(Color.parseColor("#00D2FF"));
+                holder.tvLabel.setTextSize(13f);
+                holder.tvLabel.setTypeface(null, Typeface.BOLD);
+                return;
+            }
 
+            holder.itemView.setBackgroundResource(R.drawable.input_background);
+            holder.itemView.setClickable(true);
+            holder.cbSelected.setVisibility(View.VISIBLE);
+            holder.tvLabel.setTextSize(15f);
+            holder.tvLabel.setTypeface(null, Typeface.NORMAL);
+
+            boolean isSelected = selectedValues.contains(item.value);
             holder.tvLabel.setText(item.label);
             holder.tvLabel.setTextColor(Color.parseColor(isSelected ? "#FFFFFF" : "#CBD5E1"));
 
@@ -203,14 +266,23 @@ public final class MultiSelectBottomSheet {
             }
 
             holder.itemView.setOnClickListener(v -> {
+                boolean nowSelected;
                 if (selectedValues.contains(item.value)) {
                     selectedValues.remove(item.value);
+                    nowSelected = false;
                 } else {
                     selectedValues.add(item.value);
+                    nowSelected = true;
                 }
-                int adapterPos = holder.getAdapterPosition();
-                if (adapterPos != RecyclerView.NO_POSITION) {
-                    notifyItemChanged(adapterPos);
+                boolean changedMultiple = selectionRule != null
+                        && selectionRule.onToggled(item, nowSelected, selectedValues);
+                if (changedMultiple) {
+                    notifyDataSetChanged();
+                } else {
+                    int adapterPos = holder.getAdapterPosition();
+                    if (adapterPos != RecyclerView.NO_POSITION) {
+                        notifyItemChanged(adapterPos);
+                    }
                 }
             });
         }

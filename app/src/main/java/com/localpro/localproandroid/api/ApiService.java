@@ -63,7 +63,8 @@ public interface ApiService {
             @Part("serviceCategory") RequestBody category,
             @Part("serviceCategories") RequestBody serviceCategories,
             @Part("otherServiceType") RequestBody otherServiceType,
-            @Part("serviceAreas") RequestBody serviceAreas
+            @Part("serviceAreas") RequestBody serviceAreas,
+            @Part("serviceCities") RequestBody serviceCities
     );
 
     @GET("api/auth/profile")

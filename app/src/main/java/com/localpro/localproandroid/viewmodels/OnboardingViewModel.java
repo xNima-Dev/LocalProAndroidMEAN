@@ -12,7 +12,9 @@ import androidx.lifecycle.ViewModel;
 import com.localpro.localproandroid.api.ApiService;
 import com.localpro.localproandroid.api.RetrofitClient;
 import com.localpro.localproandroid.models.OnboardingResponse;
+import com.localpro.localproandroid.models.ServiceCitySelection;
 import com.localpro.localproandroid.utils.ImageUploadHelper;
+import com.localpro.localproandroid.utils.SriLankaLocationHelper;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -44,6 +46,7 @@ public class OnboardingViewModel extends ViewModel {
     private final MutableLiveData<List<String>> selectedCategories = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<String> otherServiceType = new MutableLiveData<>("");
     private final MutableLiveData<List<String>> selectedAreas = new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<List<ServiceCitySelection>> selectedCities = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<String> experience = new MutableLiveData<>("");
     private final MutableLiveData<String> hourlyRate = new MutableLiveData<>("");
     private final MutableLiveData<String> bio = new MutableLiveData<>("");
@@ -65,6 +68,7 @@ public class OnboardingViewModel extends ViewModel {
     public MutableLiveData<List<String>> getSelectedCategories() { return selectedCategories; }
     public MutableLiveData<String> getOtherServiceType() { return otherServiceType; }
     public MutableLiveData<List<String>> getSelectedAreas() { return selectedAreas; }
+    public MutableLiveData<List<ServiceCitySelection>> getSelectedCities() { return selectedCities; }
     public MutableLiveData<String> getExperience() { return experience; }
     public MutableLiveData<String> getHourlyRate() { return hourlyRate; }
     public MutableLiveData<String> getBio() { return bio; }
@@ -94,6 +98,10 @@ public class OnboardingViewModel extends ViewModel {
 
     public void setSelectedAreas(List<String> values) {
         selectedAreas.setValue(values != null ? new ArrayList<>(values) : new ArrayList<>());
+    }
+
+    public void setSelectedCities(List<ServiceCitySelection> values) {
+        selectedCities.setValue(values != null ? new ArrayList<>(values) : new ArrayList<>());
     }
 
     public void setExperience(String value) { experience.setValue(value); }
@@ -127,6 +135,11 @@ public class OnboardingViewModel extends ViewModel {
         if (!savedAreas.isEmpty()) {
             selectedAreas.setValue(savedAreas);
         }
+        List<ServiceCitySelection> savedCities = SriLankaLocationHelper.deserializeSelections(
+                prefs.getString(prefix + "cities", "[]"));
+        if (!savedCities.isEmpty()) {
+            selectedCities.setValue(SriLankaLocationHelper.syncWithDistricts(savedAreas, savedCities));
+        }
         String savedExp = prefs.getString(prefix + "experience", "");
         if (!savedExp.isEmpty()) {
             experience.setValue(savedExp);
@@ -152,6 +165,7 @@ public class OnboardingViewModel extends ViewModel {
                 .putString(prefix + "categories", listToJsonArray(selectedCategories.getValue()))
                 .putString(prefix + "other_service", safeTrim(otherServiceType.getValue()))
                 .putString(prefix + "areas", listToJsonArray(selectedAreas.getValue()))
+                .putString(prefix + "cities", SriLankaLocationHelper.serializeSelections(selectedCities.getValue()))
                 .putString(prefix + "experience", safeTrim(experience.getValue()))
                 .putString(prefix + "hourly_rate", safeTrim(hourlyRate.getValue()))
                 .putString(prefix + "bio", safeTrim(bio.getValue()))
@@ -168,6 +182,7 @@ public class OnboardingViewModel extends ViewModel {
                 .remove(prefix + "categories")
                 .remove(prefix + "other_service")
                 .remove(prefix + "areas")
+                .remove(prefix + "cities")
                 .remove(prefix + "experience")
                 .remove(prefix + "hourly_rate")
                 .remove(prefix + "bio")
@@ -239,6 +254,7 @@ public class OnboardingViewModel extends ViewModel {
         final String legacyCat = (cats != null && !cats.isEmpty()) ? cats.get(0) : safeTrim(category.getValue());
         final String catsJson = listToJsonArray(cats);
         final String areasJson = listToJsonArray(selectedAreas.getValue());
+        final String citiesJson = SriLankaLocationHelper.serializeSelections(selectedCities.getValue());
         final String expVal = safeTrim(experience.getValue());
         final String rateVal = safeTrim(hourlyRate.getValue());
         final String bioVal = safeTrim(bio.getValue());
@@ -278,6 +294,7 @@ public class OnboardingViewModel extends ViewModel {
                 RequestBody categoriesBody = RequestBody.create(MediaType.parse("text/plain"), catsJson);
                 RequestBody otherBody = RequestBody.create(MediaType.parse("text/plain"), otherVal);
                 RequestBody areasBody = RequestBody.create(MediaType.parse("text/plain"), areasJson);
+                RequestBody citiesBody = RequestBody.create(MediaType.parse("text/plain"), citiesJson);
 
                 ApiService apiService = RetrofitClient.getApiService();
                 apiService.completeOnboarding(
@@ -292,7 +309,8 @@ public class OnboardingViewModel extends ViewModel {
                                 categoryBody,
                                 categoriesBody,
                                 otherBody,
-                                areasBody
+                                areasBody,
+                                citiesBody
                         )
                         .enqueue(new Callback<OnboardingResponse>() {
                             @Override

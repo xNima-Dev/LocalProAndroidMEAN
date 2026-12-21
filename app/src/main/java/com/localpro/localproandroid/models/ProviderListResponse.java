@@ -40,6 +40,7 @@ public class ProviderListResponse {
         private List<String> serviceCategories;
         private String otherServiceType;
         private List<String> serviceAreas;
+        private List<ServiceCitySelection> serviceCities;
         private boolean isVerified;
         private boolean isOnline;
         private String profileImage;
@@ -57,6 +58,7 @@ public class ProviderListResponse {
         public List<String> getServiceCategories() { return serviceCategories; }
         public String getOtherServiceType() { return otherServiceType; }
         public List<String> getServiceAreas() { return serviceAreas; }
+        public List<ServiceCitySelection> getServiceCities() { return serviceCities; }
         public boolean isVerified() { return isVerified; }
         public boolean isOnline() { return isOnline; }
         public String getProfileImage() { return profileImage; }
