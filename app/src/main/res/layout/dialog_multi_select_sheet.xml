@@ -76,17 +76,43 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnSheetDone"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
-        android:backgroundTint="#00D2FF"
-        android:minHeight="50dp"
-        android:text="DONE"
-        android:textColor="#0F172A"
-        android:textSize="15sp"
-        android:textStyle="bold"
-        app:cornerRadius="12dp" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSheetClear"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="10dp"
+            android:minHeight="50dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:text="UNSELECT ALL"
+            android:textColor="#FCA5A5"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:cornerRadius="12dp"
+            app:strokeColor="#EF4444"
+            app:strokeWidth="1.2dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSheetDone"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:backgroundTint="#00D2FF"
+            android:minHeight="50dp"
+            android:text="DONE"
+            android:textColor="#0F172A"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:cornerRadius="12dp" />
+    </LinearLayout>
 
 </LinearLayout>

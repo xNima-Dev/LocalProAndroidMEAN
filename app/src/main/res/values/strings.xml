@@ -1,5 +1,5 @@
 <resources>
     <string name="app_name">LocalProAndroid</string>
-    <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Earning Fragment</string>
+    <string name="map_attribution_credits">Map boundaries: OpenStreetMap contributors &amp; geoBoundaries (www.geoboundaries.org), ODbL 1.0. Adapted file: https://github.com/xNima-Dev/LocalProAndroidMEAN/blob/main/app/src/main/assets/sri_lanka_districts_map.json</string>
 </resources>

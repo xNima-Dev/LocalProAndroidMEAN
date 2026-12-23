@@ -139,50 +139,131 @@
             android:textColorHint="#64748B"
             android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/tvAreaLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="Service Areas (Sri Lankan Districts)"
-            android:textColor="#CBD5E1"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
         <LinearLayout
-            android:id="@+id/layoutAreaSelector"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/input_background"
-            android:clickable="true"
-            android:contentDescription="Select Sri Lankan districts"
-            android:focusable="true"
+            android:layout_marginTop="20dp"
             android:gravity="center_vertical"
-            android:minHeight="54dp"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="14dp"
-            android:paddingBottom="12dp">
+            android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/tvSelectedAreas"
+                android:id="@+id/tvAreaLabel"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Tap to select districts"
-                android:textColor="#64748B"
-                android:textSize="15sp" />
+                android:text="Service Areas (Tap Map or List)"
+                android:textColor="#CBD5E1"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:importantForAccessibility="no"
-                android:rotation="270"
-                android:src="@drawable/ic_chevron_left"
-                app:tint="#00D2FF" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnChooseAreasFromList"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:contentDescription="Choose service districts from list"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="Choose from list"
+                android:textAllCaps="false"
+                android:textColor="#00D2FF"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                app:backgroundTint="#1E293B"
+                app:cornerRadius="8dp"
+                app:strokeColor="#334155"
+                app:strokeWidth="1dp" />
         </LinearLayout>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardServiceMap"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            app:cardBackgroundColor="#0B1324"
+            app:cardCornerRadius="14dp"
+            app:cardElevation="0dp"
+            app:strokeColor="#334155"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="#141E32"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="8dp">
+
+                    <TextView
+                        android:id="@+id/tvSelectedAreas"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Tap a district on the map (pinch to zoom)"
+                        android:textColor="#94A3B8"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/btnResetMapZoom"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_info_pill"
+                        android:clickable="true"
+                        android:contentDescription="Reset map zoom"
+                        android:focusable="true"
+                        android:paddingStart="10dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="10dp"
+                        android:paddingBottom="4dp"
+                        android:text="Reset zoom"
+                        android:textColor="#00D2FF"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <com.localpro.localproandroid.views.SriLankaDistrictMapView
+                    android:id="@+id/districtMapView"
+                    android:layout_width="match_parent"
+                    android:layout_height="350dp" />
+
+                <TextView
+                    android:id="@+id/tvMapCredits"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="#111A2C"
+                    android:paddingStart="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/map_attribution_credits"
+                    android:textColor="#64748B"
+                    android:textSize="10sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/cgSelectedAreas"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:visibility="gone"
+            app:chipSpacingHorizontal="8dp"
+            app:chipSpacingVertical="8dp" />
 
         <TextView
             android:id="@+id/tvAreaError"
@@ -195,15 +276,6 @@
             android:textColor="@color/lp_red"
             android:textSize="12sp"
             android:visibility="gone" />
-
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/cgSelectedAreas"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:visibility="gone"
-            app:chipSpacingHorizontal="8dp"
-            app:chipSpacingVertical="8dp" />
 
         <LinearLayout
             android:id="@+id/layoutCitySection"
@@ -257,6 +329,15 @@
                     app:tint="#00D2FF" />
             </LinearLayout>
 
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/cgSelectedCities"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:visibility="gone"
+                app:chipSpacingHorizontal="8dp"
+                app:chipSpacingVertical="8dp" />
+
             <TextView
                 android:id="@+id/tvCityError"
                 android:layout_width="match_parent"
@@ -268,15 +349,6 @@
                 android:textColor="@color/lp_red"
                 android:textSize="12sp"
                 android:visibility="gone" />
-
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/cgSelectedCities"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:visibility="gone"
-                app:chipSpacingHorizontal="8dp"
-                app:chipSpacingVertical="8dp" />
         </LinearLayout>
 
         <TextView

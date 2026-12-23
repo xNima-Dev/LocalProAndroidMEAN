@@ -18,6 +18,7 @@ import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.widget.CompoundButtonCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -90,6 +91,20 @@ public final class MultiSelectBottomSheet {
                             List<String> initialSelectedValues,
                             SelectionChangeRule selectionRule,
                             OnSelectionConfirmedListener listener) {
+        show(context, title, subtitle, searchHint, items, initialSelectedValues,
+                selectionRule, null, listener, null);
+    }
+
+    public static void show(Context context,
+                            String title,
+                            String subtitle,
+                            String searchHint,
+                            List<OptionItem> items,
+                            List<String> initialSelectedValues,
+                            @Nullable SelectionChangeRule selectionRule,
+                            @Nullable String clearButtonText,
+                            OnSelectionConfirmedListener listener,
+                            @Nullable Runnable onDismissCallback) {
         BottomSheetDialog dialog = new BottomSheetDialog(context);
         View sheetView = LayoutInflater.from(context).inflate(R.layout.dialog_multi_select_sheet, null);
         dialog.setContentView(sheetView);
@@ -99,6 +114,7 @@ public final class MultiSelectBottomSheet {
         EditText etSearch = sheetView.findViewById(R.id.etSheetSearch);
         RecyclerView rvOptions = sheetView.findViewById(R.id.rvSheetOptions);
         TextView tvEmpty = sheetView.findViewById(R.id.tvSheetEmpty);
+        Button btnClear = sheetView.findViewById(R.id.btnSheetClear);
         Button btnDone = sheetView.findViewById(R.id.btnSheetDone);
 
         tvTitle.setText(title);
@@ -127,6 +143,20 @@ public final class MultiSelectBottomSheet {
             }
         });
 
+        if (clearButtonText != null && !clearButtonText.trim().isEmpty()) {
+            btnClear.setVisibility(View.VISIBLE);
+            btnClear.setText(clearButtonText);
+            btnClear.setOnClickListener(v -> {
+                workingSelection.clear();
+                dialog.dismiss();
+                if (listener != null) {
+                    listener.onConfirmed(new ArrayList<>());
+                }
+            });
+        } else {
+            btnClear.setVisibility(View.GONE);
+        }
+
         btnDone.setOnClickListener(v -> {
             List<String> orderedResult = new ArrayList<>();
             for (OptionItem item : items) {
@@ -139,6 +169,10 @@ public final class MultiSelectBottomSheet {
                 listener.onConfirmed(orderedResult);
             }
         });
+
+        if (onDismissCallback != null) {
+            dialog.setOnDismissListener(d -> onDismissCallback.run());
+        }
 
         dialog.setOnShowListener(d -> {
             FrameLayout bottomSheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);

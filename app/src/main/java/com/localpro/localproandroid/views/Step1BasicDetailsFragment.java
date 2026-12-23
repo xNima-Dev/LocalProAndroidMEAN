@@ -32,6 +32,7 @@ import com.localpro.localproandroid.viewmodels.OnboardingViewModel;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -40,18 +41,21 @@ public class Step1BasicDetailsFragment extends Fragment {
 
     private static final int COLOR_TEXT_SELECTED = Color.parseColor("#FFFFFF");
     private static final int COLOR_TEXT_HINT = Color.parseColor("#64748B");
+    private static final int COLOR_TEXT_MUTED_LIGHT = Color.parseColor("#94A3B8");
     private static final int COLOR_CHIP_BG = Color.parseColor("#1E293B");
     private static final int COLOR_CHIP_STROKE = Color.parseColor("#00D2FF");
     private static final int COLOR_CHIP_CLOSE = Color.parseColor("#94A3B8");
     private static final float CHIP_ICON_SIZE_DP = 18f;
 
     private ScrollView scrollStep1;
-    private View layoutCategorySelector, layoutAreaSelector, layoutCitySection, layoutCitySelector;
+    private View layoutCategorySelector, cardServiceMap, layoutCitySection, layoutCitySelector;
+    private View btnResetMapZoom;
+    private SriLankaDistrictMapView districtMapView;
     private TextView tvSelectedCategories, tvCategoryError, tvOtherServiceLabel;
     private TextView tvSelectedAreas, tvAreaError, tvSelectedCities, tvCityError;
     private ChipGroup cgSelectedCategories, cgSelectedAreas, cgSelectedCities;
     private EditText etOtherServiceType, etExperience, etHourlyRate;
-    private Button btnExperienceMinus, btnExperiencePlus, btnNext;
+    private Button btnChooseAreasFromList, btnExperienceMinus, btnExperiencePlus, btnNext;
 
     private OnboardingViewModel viewModel;
     private final List<String> selectedCategories = new ArrayList<>();
@@ -108,7 +112,10 @@ public class Step1BasicDetailsFragment extends Fragment {
         cgSelectedCategories = view.findViewById(R.id.cgSelectedCategories);
         tvOtherServiceLabel = view.findViewById(R.id.tvOtherServiceLabel);
         etOtherServiceType = view.findViewById(R.id.etOtherServiceType);
-        layoutAreaSelector = view.findViewById(R.id.layoutAreaSelector);
+        btnChooseAreasFromList = view.findViewById(R.id.btnChooseAreasFromList);
+        cardServiceMap = view.findViewById(R.id.cardServiceMap);
+        districtMapView = view.findViewById(R.id.districtMapView);
+        btnResetMapZoom = view.findViewById(R.id.btnResetMapZoom);
         tvSelectedAreas = view.findViewById(R.id.tvSelectedAreas);
         tvAreaError = view.findViewById(R.id.tvAreaError);
         cgSelectedAreas = view.findViewById(R.id.cgSelectedAreas);
@@ -128,8 +135,13 @@ public class Step1BasicDetailsFragment extends Fragment {
         attachWatchersAndValidation();
 
         layoutCategorySelector.setOnClickListener(v -> showCategorySheet());
-        layoutAreaSelector.setOnClickListener(v -> showAreaSheet());
+        btnChooseAreasFromList.setOnClickListener(v -> showAreaSheet());
         layoutCitySelector.setOnClickListener(v -> showCitySheet());
+
+        districtMapView.setOnDistrictTapListener(this::showDistrictCitiesSheet);
+        districtMapView.setOnZoomStateChangedListener(active ->
+                btnResetMapZoom.setVisibility(active ? View.VISIBLE : View.GONE));
+        btnResetMapZoom.setOnClickListener(v -> districtMapView.resetZoom());
 
         btnExperienceMinus.setOnClickListener(v -> adjustExperience(-1));
         btnExperiencePlus.setOnClickListener(v -> adjustExperience(1));
@@ -211,9 +223,85 @@ public class Step1BasicDetailsFragment extends Fragment {
                     updateAreaSummaryUI();
                     updateCitySummaryUI();
                     tvAreaError.setVisibility(selectedAreas.isEmpty() ? View.VISIBLE : View.GONE);
-                    tvCityError.setVisibility(View.GONE);
+                    if (selectedAreas.isEmpty()) {
+                        tvCityError.setVisibility(View.GONE);
+                    } else if (SriLankaLocationHelper.hasCompleteCoverage(selectedAreas, selectedCities)) {
+                        tvCityError.setVisibility(View.GONE);
+                    }
                     saveDraft();
                 }
+        );
+    }
+
+    /**
+     * Opens the reusable MultiSelectBottomSheet scoped to a single district tapped on the map,
+     * showing "Whole district (<District>)" first followed by all cities in that district.
+     */
+    private void showDistrictCitiesSheet(String district) {
+        if (district == null || district.trim().isEmpty()) {
+            return;
+        }
+        Map<String, List<String>> citiesByDistrict = SriLankaLocationHelper.getCitiesByDistrict(requireContext());
+        List<MultiSelectBottomSheet.OptionItem> options = new ArrayList<>();
+        options.add(new MultiSelectBottomSheet.OptionItem(
+                SriLankaLocationHelper.encodeWholeDistrictValue(district),
+                "Whole district (" + district + ")",
+                0
+        ));
+        List<String> cities = citiesByDistrict.get(district);
+        if (cities != null) {
+            for (String city : cities) {
+                options.add(new MultiSelectBottomSheet.OptionItem(
+                        SriLankaLocationHelper.encodeCityValue(district, city),
+                        city,
+                        0
+                ));
+            }
+        }
+
+        List<String> initialKeys = Collections.emptyList();
+        for (ServiceCitySelection existing : selectedCities) {
+            if (district.equalsIgnoreCase(existing.getDistrict())) {
+                initialKeys = SriLankaLocationHelper.toOptionValues(Collections.singletonList(existing));
+                break;
+            }
+        }
+
+        boolean alreadySelected = containsIgnoreCase(selectedAreas, district);
+        String clearText = alreadySelected ? "Unselect all" : null;
+
+        MultiSelectBottomSheet.show(
+                requireContext(),
+                district + " District",
+                "Select Whole district or specific cities",
+                "Search cities in " + district + "...",
+                options,
+                initialKeys,
+                createWholeDistrictRule(),
+                clearText,
+                chosenKeys -> {
+                    List<ServiceCitySelection> parsed = SriLankaLocationHelper.fromOptionValues(
+                            Collections.singletonList(district), chosenKeys);
+
+                    if (parsed.isEmpty()) {
+                        // Either "Unselect all" was clicked or user deselected all cities
+                        removeDistrictFromAreas(district);
+                    } else {
+                        if (!containsIgnoreCase(selectedAreas, district)) {
+                            selectedAreas.add(district);
+                            viewModel.setSelectedAreas(selectedAreas);
+                        }
+                        upsertDistrictCities(district, parsed.get(0));
+                    }
+
+                    updateAreaSummaryUI();
+                    updateCitySummaryUI();
+                    tvAreaError.setVisibility(selectedAreas.isEmpty() ? View.VISIBLE : View.GONE);
+                    boolean complete = SriLankaLocationHelper.hasCompleteCoverage(selectedAreas, selectedCities);
+                    tvCityError.setVisibility(!selectedAreas.isEmpty() && !complete ? View.VISIBLE : View.GONE);
+                    saveDraft();
+                },
+                () -> districtMapView.clearFocusHighlight(false)
         );
     }
 
@@ -244,7 +332,28 @@ public class Step1BasicDetailsFragment extends Fragment {
         }
 
         List<String> initialKeys = SriLankaLocationHelper.toOptionValues(selectedCities);
-        MultiSelectBottomSheet.SelectionChangeRule rule = (toggledItem, nowSelected, workingSelection) -> {
+        MultiSelectBottomSheet.show(
+                requireContext(),
+                "Select Cities / Towns",
+                "Pick Whole district or specific cities per district",
+                "Search cities or districts...",
+                options,
+                initialKeys,
+                createWholeDistrictRule(),
+                chosenKeys -> {
+                    selectedCities.clear();
+                    selectedCities.addAll(SriLankaLocationHelper.fromOptionValues(selectedAreas, chosenKeys));
+                    viewModel.setSelectedCities(selectedCities);
+                    updateCitySummaryUI();
+                    boolean complete = SriLankaLocationHelper.hasCompleteCoverage(selectedAreas, selectedCities);
+                    tvCityError.setVisibility(complete ? View.GONE : View.VISIBLE);
+                    saveDraft();
+                }
+        );
+    }
+
+    private MultiSelectBottomSheet.SelectionChangeRule createWholeDistrictRule() {
+        return (toggledItem, nowSelected, workingSelection) -> {
             if (!nowSelected) {
                 return false;
             }
@@ -272,25 +381,37 @@ public class Step1BasicDetailsFragment extends Fragment {
             }
             return false;
         };
+    }
 
-        MultiSelectBottomSheet.show(
-                requireContext(),
-                "Select Cities / Towns",
-                "Pick Whole district or specific cities per district",
-                "Search cities or districts...",
-                options,
-                initialKeys,
-                rule,
-                chosenKeys -> {
-                    selectedCities.clear();
-                    selectedCities.addAll(SriLankaLocationHelper.fromOptionValues(selectedAreas, chosenKeys));
-                    viewModel.setSelectedCities(selectedCities);
-                    updateCitySummaryUI();
-                    boolean complete = SriLankaLocationHelper.hasCompleteCoverage(selectedAreas, selectedCities);
-                    tvCityError.setVisibility(complete ? View.GONE : View.VISIBLE);
-                    saveDraft();
-                }
-        );
+    private boolean containsIgnoreCase(List<String> list, String target) {
+        for (String item : list) {
+            if (item != null && item.equalsIgnoreCase(target)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void removeDistrictFromAreas(String district) {
+        Iterator<String> it = selectedAreas.iterator();
+        while (it.hasNext()) {
+            if (it.next().equalsIgnoreCase(district)) {
+                it.remove();
+            }
+        }
+        viewModel.setSelectedAreas(selectedAreas);
+        syncCitiesWithSelectedAreas();
+    }
+
+    private void upsertDistrictCities(String district, ServiceCitySelection updated) {
+        Iterator<ServiceCitySelection> it = selectedCities.iterator();
+        while (it.hasNext()) {
+            if (it.next().getDistrict().equalsIgnoreCase(district)) {
+                it.remove();
+            }
+        }
+        selectedCities.add(updated);
+        viewModel.setSelectedCities(selectedCities);
     }
 
     private void syncCitiesWithSelectedAreas() {
@@ -426,16 +547,18 @@ public class Step1BasicDetailsFragment extends Fragment {
     }
 
     private void updateAreaSummaryUI() {
+        districtMapView.setSelectedDistricts(selectedAreas);
         cgSelectedAreas.removeAllViews();
         if (selectedAreas.isEmpty()) {
-            tvSelectedAreas.setText("Tap to select districts");
-            tvSelectedAreas.setTextColor(COLOR_TEXT_HINT);
+            tvSelectedAreas.setText("Tap a district on the map (pinch to zoom)");
+            tvSelectedAreas.setTextColor(COLOR_TEXT_MUTED_LIGHT);
             cgSelectedAreas.setVisibility(View.GONE);
             return;
         }
 
         int count = selectedAreas.size();
-        tvSelectedAreas.setText(count + (count == 1 ? " district selected" : " districts selected"));
+        tvSelectedAreas.setText(count + (count == 1 ? " district selected — tap map to edit cities"
+                : " districts selected — tap map to edit cities"));
         tvSelectedAreas.setTextColor(COLOR_TEXT_SELECTED);
         cgSelectedAreas.setVisibility(View.VISIBLE);
 
@@ -443,9 +566,7 @@ public class Step1BasicDetailsFragment extends Fragment {
         for (String area : new ArrayList<>(selectedAreas)) {
             Chip chip = buildSelectionChip(area, 0, density);
             chip.setOnCloseIconClickListener(v -> {
-                selectedAreas.remove(area);
-                viewModel.setSelectedAreas(selectedAreas);
-                syncCitiesWithSelectedAreas();
+                removeDistrictFromAreas(area);
                 updateAreaSummaryUI();
                 updateCitySummaryUI();
                 tvAreaError.setVisibility(selectedAreas.isEmpty() ? View.VISIBLE : View.GONE);
@@ -582,7 +703,7 @@ public class Step1BasicDetailsFragment extends Fragment {
 
         View firstInvalid = !isCatsValid ? layoutCategorySelector
                 : !isOtherValid ? etOtherServiceType
-                : !isAreasValid ? layoutAreaSelector
+                : !isAreasValid ? cardServiceMap
                 : !isCitiesValid ? layoutCitySelector
                 : !isExpValid ? etExperience
                 : etHourlyRate;
