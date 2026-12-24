@@ -28,6 +28,7 @@ import com.localpro.localproandroid.R;
 import com.localpro.localproandroid.utils.EmailValidator;
 import com.localpro.localproandroid.utils.PasswordValidator;
 import com.localpro.localproandroid.utils.PhoneValidator;
+import com.localpro.localproandroid.utils.SessionManager;
 import com.localpro.localproandroid.viewmodels.RegisterViewModel;
 
 public class RegisterActivity extends AppCompatActivity {
@@ -222,6 +223,7 @@ public class RegisterActivity extends AppCompatActivity {
                     }
                 }
                 editor.apply();
+                SessionManager.resetUnauthorizedGuard();
 
                 Toast.makeText(RegisterActivity.this, "Registration Successful!", Toast.LENGTH_SHORT).show();
 

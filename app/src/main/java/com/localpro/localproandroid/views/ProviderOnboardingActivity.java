@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.localpro.localproandroid.R;
 import com.localpro.localproandroid.utils.OnboardingValidator;
+import com.localpro.localproandroid.utils.SessionManager;
 import com.localpro.localproandroid.viewmodels.OnboardingViewModel;
 
 public class ProviderOnboardingActivity extends AppCompatActivity {
@@ -59,9 +60,15 @@ public class ProviderOnboardingActivity extends AppCompatActivity {
         }
 
         if (userId == null) {
-            Toast.makeText(this, "Session expired. Please log in again.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, SessionManager.MESSAGE_SESSION_EXPIRED, Toast.LENGTH_LONG).show();
+            SessionManager.logoutAndNavigateToLogin(this);
             finish();
             return;
+        }
+
+        View btnOnboardingLogout = findViewById(R.id.btnOnboardingLogout);
+        if (btnOnboardingLogout != null) {
+            btnOnboardingLogout.setOnClickListener(v -> confirmLogout());
         }
 
         tvStepIndicator = findViewById(R.id.tvStepIndicator);
@@ -197,13 +204,36 @@ public class ProviderOnboardingActivity extends AppCompatActivity {
         viewModel.submitOnboarding(token, getContentResolver(), getCacheDir());
     }
 
+    private void confirmLogout() {
+        DarkDialogHelper.showConfirm(
+                this,
+                "Log out?",
+                "Your onboarding progress is saved as a draft. Are you sure you want to log out?",
+                "Log out",
+                "Cancel",
+                true,
+                () -> {
+                    SessionManager.logoutAndNavigateToLogin(this);
+                    finish();
+                }
+        );
+    }
+
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Override
     public void onBackPressed() {
         if (currentStep > 1) {
             goToStep(currentStep - 1);
         } else {
-            super.onBackPressed();
+            DarkDialogHelper.showConfirm(
+                    this,
+                    "Exit onboarding?",
+                    "Your progress is saved as a draft. Are you sure you want to exit?",
+                    "Exit",
+                    "Stay",
+                    false,
+                    this::finish
+            );
         }
     }
 }

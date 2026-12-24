@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import com.localpro.localproandroid.R;
+import com.localpro.localproandroid.utils.SessionManager;
 
 public class CustomerProfileFragment extends Fragment {
     public CustomerProfileFragment() {}
@@ -43,11 +44,7 @@ public class CustomerProfileFragment extends Fragment {
         }
         
         view.findViewById(R.id.btnLogout).setOnClickListener(v -> {
-            prefs.edit().remove("auth_token").apply();
-            
-            Intent intent = new Intent(requireActivity(), MainActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
+            SessionManager.logoutAndNavigateToLogin(requireContext());
             requireActivity().finish();
             Toast.makeText(requireContext(), "Logged out successfully!", Toast.LENGTH_SHORT).show();
         });

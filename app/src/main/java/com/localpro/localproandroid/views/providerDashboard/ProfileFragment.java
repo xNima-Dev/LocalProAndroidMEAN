@@ -20,6 +20,7 @@ import androidx.fragment.app.Fragment;
 
 import com.localpro.localproandroid.R;
 import com.localpro.localproandroid.utils.PhoneValidator;
+import com.localpro.localproandroid.utils.SessionManager;
 import com.localpro.localproandroid.viewmodels.ProfileViewModel;
 import com.localpro.localproandroid.viewmodels.ProviderDashboardHomeViewModel;
 import com.localpro.localproandroid.views.DarkDialogHelper;
@@ -218,6 +219,7 @@ public class ProfileFragment extends Fragment {
         if (btnLogout != null) {
             btnLogout.setOnClickListener(v -> {
                 profileViewModel.logout();
+                SessionManager.navigateToLogin(requireContext());
                 requireActivity().finish();
             });
         }

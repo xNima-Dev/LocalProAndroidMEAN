@@ -15,6 +15,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.localpro.localproandroid.R;
 import com.localpro.localproandroid.utils.EmailValidator;
+import com.localpro.localproandroid.utils.SessionManager;
 import com.localpro.localproandroid.viewmodels.LoginViewModel;
 
 public class MainActivity extends AppCompatActivity {
@@ -32,7 +33,7 @@ public class MainActivity extends AppCompatActivity {
         String savedRole = sharedPreferences.getString("user_role", null);
         String savedUserId = sharedPreferences.getString("user_id", null);
 
-        if (existingToken != null) {
+        if (existingToken != null && !existingToken.trim().isEmpty()) {
             Intent intent;
             if (savedRole != null && savedRole.equalsIgnoreCase("provider")) {
                 Log.d("DEBUG_TAG", "Checking onboarding for ID: " + savedUserId);
@@ -56,6 +57,9 @@ public class MainActivity extends AppCompatActivity {
             finish();
             return;
         }
+
+        // User is on the login form: reset the 401 guard so a subsequent login starts clean
+        SessionManager.resetUnauthorizedGuard();
 
         etEmail = findViewById(R.id.etEmail);
         etPassword = findViewById(R.id.etPassword);
@@ -142,6 +146,7 @@ public class MainActivity extends AppCompatActivity {
                     }
                 }
                 editor.apply();
+                SessionManager.resetUnauthorizedGuard();
 
                 Toast.makeText(MainActivity.this, "Login Successful!", Toast.LENGTH_SHORT).show();
 

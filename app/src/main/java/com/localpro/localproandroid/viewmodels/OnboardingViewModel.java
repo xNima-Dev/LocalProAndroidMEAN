@@ -319,7 +319,7 @@ public class OnboardingViewModel extends ViewModel {
                                 if (response.isSuccessful() && response.body() != null) {
                                     uploadProgress.postValue(100);
                                     onboardingResult.postValue(response.body());
-                                } else {
+                                } else if (response.code() != 401) {
                                     try {
                                         if (response.errorBody() != null) {
                                             JSONObject jObjError = new JSONObject(response.errorBody().string());

@@ -16,6 +16,7 @@ import com.localpro.localproandroid.R;
 import com.localpro.localproandroid.api.RetrofitClient;
 import com.localpro.localproandroid.models.AuthResponse;
 import com.localpro.localproandroid.models.ProviderProfile;
+import com.localpro.localproandroid.utils.SessionManager;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -131,9 +132,8 @@ public class VerificationPendingActivity extends AppCompatActivity {
                                 : "Still pending admin approval.";
                         Toast.makeText(VerificationPendingActivity.this, msg, Toast.LENGTH_SHORT).show();
                     }
-                } else if (response.code() == 401 || response.code() == 403) {
-                    Toast.makeText(VerificationPendingActivity.this, "Session expired. Please login again.", Toast.LENGTH_SHORT).show();
-                    logoutUser();
+                } else if (response.code() == 401) {
+                    // 401 is handled globally by RetrofitClient's OkHttp interceptor
                 } else if (showFeedback) {
                     Toast.makeText(VerificationPendingActivity.this, "Could not refresh status (" + response.code() + ")", Toast.LENGTH_SHORT).show();
                 }
@@ -151,17 +151,7 @@ public class VerificationPendingActivity extends AppCompatActivity {
     }
 
     private void logoutUser() {
-        sharedPreferences.edit()
-                .remove("auth_token")
-                .remove("user_role")
-                .remove("user_id")
-                .remove("provider_email")
-                .remove("provider_name")
-                .apply();
-
-        Intent intent = new Intent(this, MainActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
+        SessionManager.logoutAndNavigateToLogin(this);
         finish();
     }
 }

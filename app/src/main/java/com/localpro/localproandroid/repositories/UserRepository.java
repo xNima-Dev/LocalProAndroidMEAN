@@ -6,6 +6,7 @@ import android.util.Log;
 
 import com.localpro.localproandroid.api.ApiService;
 import com.localpro.localproandroid.models.BookingResponse;
+import com.localpro.localproandroid.utils.SessionManager;
 
 import javax.inject.Inject;
 
@@ -30,13 +31,8 @@ public class UserRepository {
     }
 
     public void clearUserSession() {
-        prefs.edit()
-                .remove("auth_token")
-                .remove("user_role")
-                .remove("user_id")
-                .remove("provider_email")
-                .remove("provider_name")
-                .apply();
+        SessionManager.clearSession(prefs);
+        SessionManager.resetUnauthorizedGuard();
     }
 
     public Call<com.localpro.localproandroid.models.AuthResponse> getProfile() {
