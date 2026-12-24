@@ -1,6 +1,5 @@
 package com.localpro.localproandroid.views.providerDashboard;
 
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
@@ -23,6 +22,7 @@ import com.localpro.localproandroid.adapter.BookingRequestAdapter;
 import com.localpro.localproandroid.databinding.FragmentHomeBinding;
 import com.localpro.localproandroid.models.BookingRequest;
 import com.localpro.localproandroid.viewmodels.ProviderDashboardHomeViewModel;
+import com.localpro.localproandroid.views.DarkDialogHelper;
 import com.localpro.localproandroid.views.MainActivity;
 import com.localpro.localproandroid.views.ProviderDashboardActivity;
 
@@ -141,14 +141,15 @@ public class HomeFragment extends Fragment implements BookingRequestAdapter.OnBo
 
     @Override
     public void onDecline(BookingRequest request, int position) {
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Decline Booking")
-                .setMessage("Are you sure you want to decline this?")
-                .setPositiveButton("Yes", (dialog, which) -> {
-                    viewModel.declineBooking(request);
-                })
-                .setNegativeButton("No", null)
-                .show();
+        DarkDialogHelper.showConfirm(
+                requireContext(),
+                "Decline Booking",
+                "Are you sure you want to decline this?",
+                "Yes",
+                "No",
+                true,
+                () -> viewModel.declineBooking(request)
+        );
     }
 
 //    private void setupLogout() {

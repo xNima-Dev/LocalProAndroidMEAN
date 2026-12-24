@@ -19,7 +19,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
@@ -31,6 +30,8 @@ import com.localpro.localproandroid.utils.ImageUploadHelper;
 import com.localpro.localproandroid.viewmodels.OnboardingViewModel;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -224,18 +225,57 @@ public class Step3DocumentsFragment extends Fragment {
 
     private void openSourceChooser(String slot) {
         activeSlot = slot;
-        String[] options = {"Take Photo (Camera)", "Choose from Gallery"};
-        new AlertDialog.Builder(requireContext(), R.style.AlertDialogDark)
-                .setTitle("Select Image Source")
-                .setItems(options, (dialog, which) -> {
-                    if (which == 0) {
-                        handleCameraOption();
-                    } else {
-                        galleryLauncher.launch("image/*");
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        List<ActionOptionBottomSheet.Option> options = new ArrayList<>();
+        options.add(new ActionOptionBottomSheet.Option(
+                "Take Photo (Camera)",
+                R.drawable.ic_camera,
+                this::handleCameraOption
+        ));
+        options.add(new ActionOptionBottomSheet.Option(
+                "Choose from Gallery",
+                R.drawable.ic_gallery,
+                () -> galleryLauncher.launch("image/*")
+        ));
+
+        if (hasImageForSlot(slot)) {
+            options.add(new ActionOptionBottomSheet.Option(
+                    "Remove photo",
+                    R.drawable.ic_delete,
+                    true,
+                    () -> clearSlot(slot)
+            ));
+        }
+
+        ActionOptionBottomSheet.show(
+                requireContext(),
+                "Select Image Source",
+                "Accepted formats: JPG or PNG (max 5 MB)",
+                options
+        );
+    }
+
+    private boolean hasImageForSlot(String slot) {
+        if (SLOT_FRONT.equals(slot)) {
+            return viewModel.getIdImageUri().getValue() != null;
+        } else if (SLOT_BACK.equals(slot)) {
+            return viewModel.getIdBackImageUri().getValue() != null;
+        } else if (SLOT_CERT.equals(slot)) {
+            return viewModel.getCertificateImageUri().getValue() != null;
+        }
+        return false;
+    }
+
+    private void clearSlot(String slot) {
+        if (SLOT_FRONT.equals(slot)) {
+            viewModel.setIdImageUri(null);
+            updateSlotPreview(btnUploadId, layoutIdFrontPreview, ivIdPreview, null);
+        } else if (SLOT_BACK.equals(slot)) {
+            viewModel.setIdBackImageUri(null);
+            updateSlotPreview(btnUploadIdBack, layoutIdBackPreview, ivIdBackPreview, null);
+        } else if (SLOT_CERT.equals(slot)) {
+            viewModel.setCertificateImageUri(null);
+            updateSlotPreview(btnUploadCertificate, layoutCertificatePreview, ivCertificatePreview, null);
+        }
     }
 
     private void handleCameraOption() {

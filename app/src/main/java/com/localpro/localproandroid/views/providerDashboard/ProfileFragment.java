@@ -16,13 +16,13 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
 import com.localpro.localproandroid.R;
 import com.localpro.localproandroid.utils.PhoneValidator;
 import com.localpro.localproandroid.viewmodels.ProfileViewModel;
 import com.localpro.localproandroid.viewmodels.ProviderDashboardHomeViewModel;
+import com.localpro.localproandroid.views.DarkDialogHelper;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -226,17 +226,19 @@ public class ProfileFragment extends Fragment {
 
 
     private void showEditProfileDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext(), R.style.AlertDialogDark);
-        builder.setTitle("Edit Profile");
-
         LinearLayout layout = new LinearLayout(requireContext());
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(50, 40, 50, 40);
+        layout.setPadding(8, 8, 8, 8);
+
+        int hintColor = Color.parseColor("#94A3B8");
+        int textColor = Color.parseColor("#FFFFFF");
+        android.content.res.ColorStateList tint = android.content.res.ColorStateList.valueOf(Color.parseColor("#334155"));
 
         final EditText etName = new EditText(requireContext());
         etName.setHint("Name");
-        etName.setHintTextColor(Color.GRAY);
-        etName.setTextColor(Color.WHITE);
+        etName.setHintTextColor(hintColor);
+        etName.setTextColor(textColor);
+        etName.setBackgroundTintList(tint);
         etName.setText(tvProfileName.getText().toString());
         layout.addView(etName);
 
@@ -257,8 +259,9 @@ public class ProfileFragment extends Fragment {
         etPhone.setLayoutParams(new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         etPhone.setHint("77 123 4567");
-        etPhone.setHintTextColor(Color.GRAY);
-        etPhone.setTextColor(Color.WHITE);
+        etPhone.setHintTextColor(hintColor);
+        etPhone.setTextColor(textColor);
+        etPhone.setBackgroundTintList(tint);
         etPhone.setInputType(InputType.TYPE_CLASS_PHONE);
         String currentPhone = tvProfilePhone.getText().toString();
         if (!currentPhone.equals("Not set")) {
@@ -270,45 +273,45 @@ public class ProfileFragment extends Fragment {
 
         final EditText etBio = new EditText(requireContext());
         etBio.setHint("Bio");
-        etBio.setHintTextColor(Color.GRAY);
-        etBio.setTextColor(Color.WHITE);
+        etBio.setHintTextColor(hintColor);
+        etBio.setTextColor(textColor);
+        etBio.setBackgroundTintList(tint);
         String currentBio = tvProfileBio.getText().toString();
         etBio.setText(currentBio.equals("Bio not set") ? "" : currentBio);
         layout.addView(etBio);
 
-        builder.setView(layout);
+        DarkDialogHelper.showCustomView(
+                requireContext(),
+                "Edit Profile",
+                layout,
+                "Save",
+                "Cancel",
+                dialog -> {
+                    String nameStr = etName.getText().toString().trim();
+                    String phoneStr = etPhone.getText().toString().trim();
+                    String bioStr = etBio.getText().toString().trim();
 
-        builder.setPositiveButton("Save", null);
-        builder.setNegativeButton("Cancel", null);
+                    if (nameStr.isEmpty()) {
+                        Toast.makeText(requireContext(), "Name cannot be empty", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
 
-        AlertDialog dialog = builder.create();
-        dialog.show();
+                    if (!PhoneValidator.validate(etPhone)) {
+                        return;
+                    }
 
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String nameStr = etName.getText().toString().trim();
-            String phoneStr = etPhone.getText().toString().trim();
-            String bioStr = etBio.getText().toString().trim();
+                    String e164Phone = PhoneValidator.toE164(phoneStr);
 
-            if (nameStr.isEmpty()) {
-                Toast.makeText(requireContext(), "Name cannot be empty", Toast.LENGTH_SHORT).show();
-                return;
-            }
+                    // Update via ViewModel (saves E.164 phone to API and SharedPreferences provider_phone)
+                    profileViewModel.updateProfile(nameStr, e164Phone, bioStr);
 
-            if (!PhoneValidator.validate(etPhone)) {
-                return;
-            }
-
-            String e164Phone = PhoneValidator.toE164(phoneStr);
-
-            // Update via ViewModel (saves E.164 phone to API and SharedPreferences provider_phone)
-            profileViewModel.updateProfile(nameStr, e164Phone, bioStr);
-
-            // Update UI views directly for immediate feedback
-            tvProfileName.setText(nameStr);
-            tvProfilePhone.setText(e164Phone);
-            tvProfileBio.setText(bioStr.isEmpty() ? "Bio not set" : bioStr);
-            tvProfileInitials.setText(String.valueOf(nameStr.charAt(0)).toUpperCase());
-            dialog.dismiss();
-        });
+                    // Update UI views directly for immediate feedback
+                    tvProfileName.setText(nameStr);
+                    tvProfilePhone.setText(e164Phone);
+                    tvProfileBio.setText(bioStr.isEmpty() ? "Bio not set" : bioStr);
+                    tvProfileInitials.setText(String.valueOf(nameStr.charAt(0)).toUpperCase());
+                    dialog.dismiss();
+                }
+        );
     }
 }
