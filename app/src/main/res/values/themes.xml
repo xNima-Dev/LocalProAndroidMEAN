@@ -9,6 +9,10 @@
 
     <style name="Theme.LocalProAndroid" parent="Base.Theme.LocalProAndroid" />
 
+    <style name="LocalProBottomNavActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">#1F00D2FF</item>
+    </style>
+
     <!-- Dark styled AlertDialog for Provider Dashboard -->
     <style name="AlertDialogDark" parent="Theme.Material3.DayNight.Dialog.Alert">
         <item name="android:background">#1A2540</item>

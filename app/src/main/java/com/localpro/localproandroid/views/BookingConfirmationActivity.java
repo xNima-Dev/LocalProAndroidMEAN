@@ -93,7 +93,7 @@ public class BookingConfirmationActivity extends AppCompatActivity {
 
         viewModel.getErrorMessage().observe(this, msg -> {
             if (msg != null && !msg.isEmpty()) {
-                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
             }
         });
 

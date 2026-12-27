@@ -6,6 +6,9 @@ import android.util.Log;
 
 import com.localpro.localproandroid.api.ApiService;
 import com.localpro.localproandroid.models.BookingResponse;
+import com.localpro.localproandroid.models.ProviderStatsResponse;
+import com.localpro.localproandroid.models.ProviderStatusRequest;
+import com.localpro.localproandroid.models.ProviderStatusResponse;
 import com.localpro.localproandroid.utils.SessionManager;
 
 import javax.inject.Inject;
@@ -98,6 +101,16 @@ public class UserRepository {
         String token = "Bearer " + prefs.getString("auth_token", "");
         com.localpro.localproandroid.models.ProfileRequest request = new com.localpro.localproandroid.models.ProfileRequest(name, phone, bio, hourlyRate);
         return apiService.updateProfile(token, request);
+    }
+
+    public Call<ProviderStatusResponse> updateProviderStatus(boolean isOnline) {
+        String token = "Bearer " + prefs.getString("auth_token", "");
+        return apiService.updateProviderStatus(token, new ProviderStatusRequest(isOnline));
+    }
+
+    public Call<ProviderStatsResponse> getProviderStats() {
+        String token = "Bearer " + prefs.getString("auth_token", "");
+        return apiService.getProviderStats(token);
     }
 
     public void saveUserProfile(String name, String phone, String bio) {

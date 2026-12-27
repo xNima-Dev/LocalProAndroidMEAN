@@ -8,6 +8,8 @@ import com.localpro.localproandroid.models.CreateBookingRequest;
 import com.localpro.localproandroid.models.CreateBookingResponse;
 import com.localpro.localproandroid.repositories.CustomerRepository;
 
+import org.json.JSONObject;
+
 import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
@@ -50,7 +52,30 @@ public class BookingConfirmationViewModel extends ViewModel {
                             ? response.body().getBooking().getId() : null;
                     bookingSuccessId.setValue(newBookingId);
                 } else {
-                    errorMessage.setValue("Error creating booking. Code: " + response.code());
+                    String parsedMsg = extractErrorMessage(response);
+                    if (parsedMsg != null && !parsedMsg.isEmpty()) {
+                        errorMessage.setValue(parsedMsg);
+                    } else if (response.code() == 409) {
+                        errorMessage.setValue("This provider is currently offline and cannot accept bookings right now.");
+                    } else {
+                        errorMessage.setValue("Error creating booking. Code: " + response.code());
+                    }
+                }
+            }
+
+            private String extractErrorMessage(Response<?> response) {
+                try {
+                    if (response.errorBody() == null) return null;
+                    String raw = response.errorBody().string();
+                    if (raw == null || raw.trim().isEmpty()) return null;
+                    JSONObject obj = new JSONObject(raw);
+                    String msg = obj.optString("message", "");
+                    if (msg.isEmpty()) {
+                        msg = obj.optString("error", "");
+                    }
+                    return msg;
+                } catch (Exception ignored) {
+                    return null;
                 }
             }
 

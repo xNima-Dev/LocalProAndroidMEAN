@@ -7,6 +7,9 @@ import com.localpro.localproandroid.models.LocationRequest;
 import com.localpro.localproandroid.models.LoginRequest;
 import com.localpro.localproandroid.models.OnboardingResponse;
 import com.localpro.localproandroid.models.ProviderListResponse;
+import com.localpro.localproandroid.models.ProviderStatsResponse;
+import com.localpro.localproandroid.models.ProviderStatusRequest;
+import com.localpro.localproandroid.models.ProviderStatusResponse;
 import com.localpro.localproandroid.models.RegisterRequest;
 import com.localpro.localproandroid.models.ProfileRequest;
 import com.localpro.localproandroid.models.CreateBookingRequest;
@@ -21,6 +24,7 @@ import retrofit2.http.Body;
 import retrofit2.http.GET;
 import retrofit2.http.Header;
 import retrofit2.http.Multipart;
+import retrofit2.http.PATCH;
 import retrofit2.http.POST;
 import retrofit2.http.PUT;
 import retrofit2.http.Part;
@@ -140,6 +144,17 @@ public interface ApiService {
     Call<AuthResponse> updateProfile(
             @Header("Authorization") String token,
             @Body ProfileRequest profileRequest
+    );
+
+    @PATCH("api/auth/provider/status")
+    Call<ProviderStatusResponse> updateProviderStatus(
+            @Header("Authorization") String token,
+            @Body ProviderStatusRequest statusRequest
+    );
+
+    @GET("api/auth/provider/stats")
+    Call<ProviderStatsResponse> getProviderStats(
+            @Header("Authorization") String token
     );
 
     @POST("api/auth/bookings")

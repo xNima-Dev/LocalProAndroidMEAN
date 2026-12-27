@@ -16,8 +16,10 @@ import com.localpro.localproandroid.models.BookingRequest;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.Locale;
+import java.util.TimeZone;
 
 
 public class BookingRequestAdapter extends RecyclerView.Adapter<BookingRequestAdapter.ViewHolder> {
@@ -79,10 +81,11 @@ public class BookingRequestAdapter extends RecyclerView.Adapter<BookingRequestAd
             try {
                 java.text.DateFormat inputFormat;
                 if (dateString.contains(".")) {
-                    inputFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.getDefault());
+                    inputFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
                 } else {
-                    inputFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.getDefault());
+                    inputFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
                 }
+                inputFormat.setTimeZone(TimeZone.getTimeZone("UTC"));
                 Date date = inputFormat.parse(dateString);
                 if (date != null) {
                     holder.tvRequestTime.setText(sdf.format(date));
@@ -96,7 +99,8 @@ public class BookingRequestAdapter extends RecyclerView.Adapter<BookingRequestAd
             holder.tvRequestTime.setText("N/A");
         }
         holder.tvServiceCategory.setText(request.getServiceCategory());
-        holder.tvEstimatedEarning.setText(request.getEstimatedEarning());
+        holder.tvEstimatedEarning.setText("LKR " + NumberFormat.getNumberInstance(Locale.US)
+                .format(Math.round(request.getEarning())));
         holder.tvJobDescription.setText(request.getJobDescription());
 
         // Accept action

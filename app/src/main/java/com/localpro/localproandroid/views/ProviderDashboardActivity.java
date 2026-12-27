@@ -91,6 +91,11 @@ public class ProviderDashboardActivity extends AppCompatActivity {
         }
     }
 
+    public boolean hasLocationPermission() {
+        return ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
     private void setupBottomNav() {
         BottomNavigationView bottomNav = findViewById(R.id.bottom_navigation);
         bottomNav.setOnItemSelectedListener(item -> {
@@ -114,12 +119,27 @@ public class ProviderDashboardActivity extends AppCompatActivity {
 
 
     public void startLocationUpdate() {
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, LOCATION_PICK_CODE);
+        if (!hasLocationPermission()) {
+            Log.w(TAG, "Cannot start location updates without ACCESS_FINE_LOCATION permission.");
             return;
         }
+
+        // Push current coordinates immediately when going online
+        fusedLocationProviderClient.getCurrentLocation(
+                        com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY,
+                        null
+                )
+                .addOnSuccessListener(location -> {
+                    if (location != null) {
+                        sendLocationToServer(location.getLatitude(), location.getLongitude());
+                    } else {
+                        fusedLocationProviderClient.getLastLocation().addOnSuccessListener(last -> {
+                            if (last != null) {
+                                sendLocationToServer(last.getLatitude(), last.getLongitude());
+                            }
+                        });
+                    }
+                });
 
         com.google.android.gms.location.LocationRequest locationRequest =
                 new com.google.android.gms.location.LocationRequest.Builder(
@@ -130,7 +150,7 @@ public class ProviderDashboardActivity extends AppCompatActivity {
         fusedLocationProviderClient.requestLocationUpdates(
                 locationRequest, locationCallback, Looper.getMainLooper());
 
-        Log.d(TAG, "📡 Location tracking started.");
+        Log.d(TAG, "Location tracking started.");
     }
 
     public void stopLocationUpdates() {
